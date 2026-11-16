@@ -1,0 +1,140 @@
+[
+  {
+    "filename": "src/retry.py",
+    "status": "modified",
+    "additions": 2,
+    "deletions": 2,
+    "changes": 4,
+    "old_object": {
+      "sha": "1111111111111111111111111111111111111111",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "new_object": {
+      "sha": "2222222222222222222222222222222222222222",
+      "mode": "100644",
+      "type": "blob"
+    }
+  },
+  {
+    "filename": "tests/test_retry.py",
+    "status": "added",
+    "additions": 3,
+    "deletions": 0,
+    "changes": 3,
+    "old_object": null,
+    "new_object": {
+      "sha": "3333333333333333333333333333333333333333",
+      "mode": "100644",
+      "type": "blob"
+    }
+  },
+  {
+    "filename": "docs/new name.txt",
+    "status": "renamed",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": "old.txt",
+    "old_object": {
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "new_object": {
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mode": "100644",
+      "type": "blob"
+    }
+  },
+  {
+    "filename": "obsolete.txt",
+    "status": "removed",
+    "additions": 0,
+    "deletions": 2,
+    "changes": 2,
+    "old_object": {
+      "sha": "4444444444444444444444444444444444444444",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "new_object": null
+  },
+  {
+    "filename": "asset.png",
+    "status": "modified",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "old_object": {
+      "sha": "5555555555555555555555555555555555555555",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "new_object": {
+      "sha": "6666666666666666666666666666666666666666",
+      "mode": "100644",
+      "type": "blob"
+    }
+  },
+  {
+    "filename": "vendor/tool",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "changes": 2,
+    "old_object": {
+      "sha": "7777777777777777777777777777777777777777",
+      "mode": "160000",
+      "type": "commit"
+    },
+    "new_object": {
+      "sha": "8888888888888888888888888888888888888888",
+      "mode": "160000",
+      "type": "commit"
+    }
+  },
+  {
+    "filename": "empty.txt",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "old_object": null,
+    "new_object": {
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": "100644",
+      "type": "blob"
+    }
+  },
+  {
+    "filename": "config-link",
+    "status": "added",
+    "additions": 1,
+    "deletions": 0,
+    "changes": 1,
+    "old_object": null,
+    "new_object": {
+      "sha": "9999999999999999999999999999999999999999",
+      "mode": "120000",
+      "type": "blob"
+    }
+  },
+  {
+    "filename": "run.sh",
+    "status": "modified",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "old_object": {
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "new_object": {
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mode": "100755",
+      "type": "blob"
+    }
+  }
+]
