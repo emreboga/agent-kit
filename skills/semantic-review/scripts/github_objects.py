@@ -14,11 +14,12 @@ def attach_identities(files, repo, base, head, api):
     def tree(sha):
         if sha not in trees:
             data = api(f"repos/{repo}/git/trees/{sha}")
-            require(data.get("truncated") is False and isinstance(data.get("tree"), list),
+            require(isinstance(data, dict) and data.get("truncated") is False and isinstance(data.get("tree"), list),
                     "Tree metadata is incomplete. Cannot verify changed files.")
             entries = {}
             for item in data["tree"]:
-                path = item["path"]
+                require(isinstance(item, dict), "Invalid tree entry.")
+                path = item.get("path")
                 require(isinstance(path, str) and path and "/" not in path and path not in entries,
                         "Invalid tree entry.")
                 require(isinstance(item.get("sha"), str) and SHA.fullmatch(item["sha"]), "Invalid tree object ID.")

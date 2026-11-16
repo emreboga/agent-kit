@@ -34,7 +34,8 @@ class ObjectIdentityTests(unittest.TestCase):
 
     def test_truncated_missing_and_invalid_trees_block(self):
         key = "repos/example/project/git/trees/" + "3"*40
-        variants = [{"truncated": True, "tree": []}, {"tree": []},
+        variants = [{"truncated": True, "tree": []}, {"tree": []}, [], {"truncated": False, "tree": ["file"]},
+                    {"truncated": False, "tree": [{"sha": "a"*40, "mode": "100644", "type": "blob"}]},
                     {"truncated": False, "tree": [dict(self.old, path="file", sha="not-a-sha")]},
                     {"truncated": False, "tree": [dict(self.old, path="file"), dict(self.old, path="file")]}]
         for value in variants:
