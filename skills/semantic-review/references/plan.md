@@ -1,0 +1,61 @@
+# Plan contract, version 1
+
+The machine-readable shape is [plan.schema.json](plan.schema.json).
+`scripts/validate.py` also checks relationships that JSON Schema cannot express.
+Unknown fields are rejected. Use JSON, without Markdown fences or duplicate keys.
+
+The fetch command creates an incomplete `plan.json` template in the private run directory.
+Replace it with this structure. Use actual snapshot IDs and hunk IDs.
+
+```json
+{
+  "schema_version": 1,
+  "snapshot_id": "copy from snapshot.json",
+  "overview": "Explain the changed behavior and the review boundaries.",
+  "review_order": ["L1"],
+  "manual_ack": [],
+  "layers": [{
+    "id": "L1",
+    "title": "Retry budget enforcement",
+    "why": "The request loop and its tests define the same retry budget.",
+    "attention": "high",
+    "attention_reason": "The new exit condition changes failed-request handling; caller assumptions are unknown.",
+    "summary": "Requests stop after the configured attempt count.",
+    "affected_behavior": "Repeated failures now return an error sooner.",
+    "risks": ["Callers may depend on the previous retry duration."],
+    "uncertainties": ["The diff does not show the production retry settings."],
+    "questions": ["Does the budget include the first attempt?"],
+    "checks": ["Inspect the caller's timeout handling; not run."],
+    "hunk_ids": ["copy an inventoried hunk ID"],
+    "evidence": [{
+      "hunk_id": "copy the same hunk ID",
+      "side": "new",
+      "line": 12,
+      "explanation": "The loop exits when the attempt count reaches the budget."
+    }],
+    "tests": [],
+    "test_note": "No tests are visible in this layer's diff; suggested checks are not run.",
+    "depends_on": []
+  }]
+}
+```
+
+Each evidence line must exist on its stated side within its referenced hunk.
+Evidence must reference a hunk assigned to that layer. Paths and excerpts are derived from the inventory, never supplied by the plan.
+Use the old side for removed lines. An empty side has no valid evidence lines.
+`tests` items have exactly `hunk_id`, `description` and `status`. Status must be `not run`.
+List relevant tests visible in the diff. Describe missing coverage and suggested checks in `test_note` and `checks`.
+All guidance fields require text. For uncertainty, describe a specific context gap or explain what the available evidence resolves.
+Factual percentages, such as alert thresholds and Git similarity values, are allowed.
+Do not give numerical confidence scores or imply that code is safe.
+The validator rejects common confidence-percentage wording. It cannot determine the meaning of every sentence; human review remains required.
+
+`manual_ack` must contain exactly the file IDs from `inventory.manual_review`.
+The renderer always shows the inventory's reasons, even when the plan only acknowledges those IDs.
+It never replaces an unsupported file with a text coverage claim.
+Every text hunk must appear once across `hunk_ids`. No layer may be empty.
+`review_order` must contain each layer exactly once. Dependencies must appear earlier in that order.
+An empty text diff has no layers and an empty review order. Its manual entries still require acknowledgement.
+
+The snapshot ID binds the plan to the complete recorded snapshot, including its raw diff and metadata.
+It detects accidental changes; it is not a signature against an attacker who can rewrite local files.

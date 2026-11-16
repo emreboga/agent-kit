@@ -1,0 +1,15 @@
+[
+  {
+    "filename": "hostile.txt",
+    "status": "added",
+    "additions": 5,
+    "deletions": 0,
+    "changes": 5,
+    "old_object": null,
+    "new_object": {
+      "sha": "abcdef0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mode": "100644",
+      "type": "blob"
+    }
+  }
+]

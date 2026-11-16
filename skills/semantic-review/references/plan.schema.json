@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:semantic-review:plan:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "overview",
+    "review_order",
+    "manual_ack",
+    "layers"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "overview": {
+      "type": "string",
+      "minLength": 1
+    },
+    "review_order": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^L[1-9][0-9]*$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "manual_ack": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^F[0-9a-f]{20}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "why",
+          "attention",
+          "attention_reason",
+          "summary",
+          "affected_behavior",
+          "risks",
+          "uncertainties",
+          "questions",
+          "checks",
+          "hunk_ids",
+          "evidence",
+          "tests",
+          "test_note",
+          "depends_on"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^L[1-9][0-9]*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attention": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "attention_reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "affected_behavior": {
+            "type": "string",
+            "minLength": 1
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "uncertainties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "hunk_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^H[0-9a-f]{24}$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "hunk_id",
+                "side",
+                "line",
+                "explanation"
+              ],
+              "properties": {
+                "hunk_id": {
+                  "type": "string",
+                  "pattern": "^H[0-9a-f]{24}$"
+                },
+                "side": {
+                  "enum": [
+                    "old",
+                    "new"
+                  ]
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "hunk_id",
+                "description",
+                "status"
+              ],
+              "properties": {
+                "hunk_id": {
+                  "type": "string",
+                  "pattern": "^H[0-9a-f]{24}$"
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "const": "not run"
+                }
+              }
+            },
+            "minItems": 0
+          },
+          "test_note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^L[1-9][0-9]*$"
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          }
+        }
+      },
+      "minItems": 0
+    }
+  }
+}
