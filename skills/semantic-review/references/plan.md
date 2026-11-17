@@ -80,7 +80,9 @@ Each has exactly `attention`, `reason`, `evidence` and `question`.
 Attention is `high`, `medium`, `low` or `not assessed`.
 A rated dimension needs at least one evidence line, checked like layer evidence.
 A `not assessed` dimension has an empty evidence list and a reason naming the missing context.
-All guidance fields require text. For uncertainty, describe a specific context gap or explain what the available evidence resolves.
+A dimension `question` may be an empty string. Leave it empty when the layer's own questions cover it.
+`risks`, `uncertainties`, `questions` and `checks` may be empty lists. Leave them empty rather than pad them.
+Every other guidance field requires text. For uncertainty, describe a specific context gap or explain what the available evidence resolves.
 Factual percentages, such as alert thresholds and Git similarity values, are allowed.
 Do not give numerical confidence scores or imply that code is safe.
 The validator rejects common confidence-percentage wording. It cannot determine the meaning of every sentence; human review remains required.

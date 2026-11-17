@@ -15,8 +15,16 @@ article { padding: 1.2rem; background: #192630; border: 1px solid #48606d; borde
 nav .levels { margin: .3rem 0 0; padding-left: 1rem; font-size: .85rem; } nav .levels li { margin-bottom: 0; }
 pre { overflow: auto; padding: 1rem; background: #0a1218; border: 1px solid #48606d; tab-size: 4; }
 code { font-family: ui-monospace, monospace; font-size: .9rem; }
+.diff .row { display: block; padding-right: 1rem; } .diff .add { background: #12301f; } .diff .del { background: #3a1c22; }
+.diff .hunk-header, .diff .marker { color: #a9b6bf; }
+.diff .ln { display: inline-block; width: 3.5em; padding-right: .6em; text-align: right; color: #7f919c; user-select: none; }
+.diff .cited { box-shadow: inset 4px 0 #edba57; background: #3a3220; }
+.diff .note { padding-left: 8.2em; color: #edba57; white-space: pre-wrap; font-family: system-ui, sans-serif; }
+.diff code { display: inline-block; min-width: 100%; }
 details { margin-top: 1rem; } summary { cursor: pointer; overflow-wrap: anywhere; }
 .path { white-space: pre-wrap; overflow-wrap: anywhere; }
 table { border-collapse: collapse; width: 100%; } th, td { padding: .6rem; border: 1px solid #48606d; text-align: left; }
 @media (max-width: 850px) { .layout { display: block; } nav { position: static; } }
-@media print { body { background: white; color: black; } .layout { display: block; } article { background: white; } pre { white-space: pre-wrap; } }
+@media print { body { background: white; color: black; } .layout { display: block; } article { background: white; } pre { white-space: pre-wrap; }
+  pre, .diff .note { background: white; color: black; } .diff .add { background: #e3f4e8; } .diff .del { background: #fbe4e6; }
+  .diff .cited { background: #fff3cf; } }

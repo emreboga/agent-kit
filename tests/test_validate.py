@@ -103,13 +103,24 @@ class ValidationTests(unittest.TestCase):
         validate(unassessed, self.snap)
         other_hunk = self.plan["layers"][1]["hunk_ids"][0]
         for change in ({"attention": "safe"}, {"attention": "not assessed"}, {"evidence": []},
-                       {"reason": " "}, {"question": ""}, {"reason": "99% confident"},
+                       {"reason": " "}, {"question": " "}, {"question": None}, {"reason": "99% confident"},
                        {"evidence": [dict(rating["evidence"][0], line=999)]},
                        {"evidence": [dict(rating["evidence"][0], hunk_id=other_hunk)]}):
             invalid = copy.deepcopy(self.plan)
             invalid["layers"][0]["dimensions"]["design"].update(change)
             with self.subTest(change=change), self.assertRaises(ReviewError):
                 validate(invalid, self.snap)
+
+    def test_lists_and_dimension_questions_may_be_empty(self):
+        layer = self.plan["layers"][0]
+        for key in ("risks", "uncertainties", "questions", "checks"):
+            layer[key] = []
+        for rating in layer["dimensions"].values():
+            rating["question"] = ""
+        validate(self.plan, self.snap)
+        layer["risks"] = [" "]
+        with self.assertRaises(ReviewError):
+            validate(self.plan, self.snap)
 
     def test_dimensions_are_exact(self):
         for change in ("drop", "extra", "field"):

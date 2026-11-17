@@ -27,8 +27,8 @@ def prose(value):
     require(not CONFIDENCE_PERCENTAGE.search(value), "Confidence percentages are not allowed in guidance.")
 
 
-def strings(value, nonempty=True):
-    require(isinstance(value, list) and (not nonempty or bool(value)), "Expected a list of guidance.")
+def strings(value):
+    require(isinstance(value, list), "Expected a list of guidance.")
     for item in value:
         prose(item)
 
@@ -57,7 +57,10 @@ def dimensions(value, layer, hunks):
         obj(rating, {"attention", "reason", "evidence", "question"})
         require(rating["attention"] in DIMENSION_LEVELS, "Invalid dimension attention level.")
         prose(rating["reason"])
-        prose(rating["question"])
+        # Optional, so a dimension doesn't have to repeat a question the layer already asks.
+        require(isinstance(rating["question"], str), "Dimension question must be text.")
+        if rating["question"]:
+            prose(rating["question"])
         evidence_lines(rating["evidence"], layer, hunks)
         # A rating without a cited line cannot be checked. "Not assessed" cites nothing because nothing was rated.
         require(bool(rating["evidence"]) == (rating["attention"] != "not assessed"),
@@ -86,6 +89,7 @@ def validate(plan, snapshot):
         for key in ("title", "why", "attention_reason", "summary", "affected_behavior", "test_note"):
             prose(layer[key])
         require(layer["attention"] in ("high", "medium", "low"), "Invalid attention level.")
+        # Empty is allowed. Requiring an item made agents invent risks for layers that change no behavior.
         for key in ("risks", "uncertainties", "questions", "checks"):
             strings(layer[key])
         ids(layer["hunk_ids"], set(hunks))

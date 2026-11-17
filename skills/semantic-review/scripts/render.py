@@ -52,10 +52,48 @@ def level_class(attention):
     return attention.replace(" ", "-")
 
 
+def line_anchor(hunk_id, side, line):
+    # Built from a validated hunk ID, side and integer line, so it is safe as an id and a link target.
+    return f"{hunk_id}-{side}-{line}"
+
+
 def evidence_list(items, hmap):
     return "<ul>" + "".join(
-        f'<li><a href="#{hmap[e["hunk_id"]]["id"]}">{text(hmap[e["hunk_id"]]["path"])} '
+        f'<li><a href="#{line_anchor(e["hunk_id"], e["side"], e["line"])}">{text(hmap[e["hunk_id"]]["path"])} '
         f'({e["side"]} line {e["line"]})</a>: {text(e["explanation"])}</li>' for e in items) + "</ul>"
+
+
+def cited_lines(layer):
+    """Explanations for each line the layer cites, from its evidence and its dimension ratings."""
+    cited = {}
+    for evidence in layer["evidence"] + [e for rating in layer["dimensions"].values() for e in rating["evidence"]]:
+        key = (evidence["hunk_id"], evidence["side"], evidence["line"])
+        cited.setdefault(key, []).append(evidence["explanation"])
+    return cited
+
+
+def excerpt(hunk, cited):
+    """The hunk as numbered rows. Cited rows are highlighted and followed by their explanations."""
+    rows = hunk["diff"].split("\n")[:-1]
+    old, new = hunk["old_start"], hunk["new_start"]
+    # Rows are block elements, so they are joined without newlines. A newline in <pre> would add a blank row.
+    out = [f'<span class="row hunk-header">{text(rows[0])}</span>']
+    for row in rows[1:]:
+        if row.startswith("\\"):
+            out.append(f'<span class="row marker">{text(row)}</span>')
+            continue
+        old_line = old if row[0] in " -" else None
+        new_line = new if row[0] in " +" else None
+        keys = [(hunk["id"], side, line) for side, line in (("old", old_line), ("new", new_line)) if line is not None]
+        notes = list(dict.fromkeys(note for key in keys for note in cited.get(key, [])))
+        out.extend(f'<span id="{line_anchor(*key)}"></span>' for key in keys if key in cited)
+        kind = {"+": "add", "-": "del"}.get(row[0], "context")
+        out.append(f'<span class="row {kind}{" cited" if notes else ""}">'
+                   f'<span class="ln">{old_line or ""}</span><span class="ln">{new_line or ""}</span>{text(row)}</span>')
+        out.extend(f'<span class="row note">{text(note)}</span>' for note in notes)
+        old += old_line is not None
+        new += new_line is not None
+    return "".join(out)
 
 
 def render(snapshot, plan, freshness):
@@ -124,13 +162,15 @@ def render(snapshot, plan, freshness):
                     paragraph(layer["summary"]), paragraph(layer["affected_behavior"])])
         for label, field in (("Risks", "risks"), ("Uncertainty", "uncertainties"),
                              ("Reviewer questions", "questions"), ("Suggested checks", "checks")):
-            out.extend([f"<h3>{label}</h3>", listing(layer[field])])
+            if layer[field]:
+                out.extend([f"<h3>{label}</h3>", listing(layer[field])])
         out.append('<h3>Review dimensions</h3>')
         for key, label in DIMENSIONS.items():
             rating = layer["dimensions"][key]
             out.extend([f'<h4>{label}: <span class="attention {level_class(rating["attention"])}">'
-                        f'{rating["attention"]}</span></h4>',
-                        paragraph(rating["reason"]), paragraph("Question: " + rating["question"])])
+                        f'{rating["attention"]}</span></h4>', paragraph(rating["reason"])])
+            if rating["question"]:
+                out.append(paragraph("Question: " + rating["question"]))
             if rating["evidence"]:
                 out.append(evidence_list(rating["evidence"], hmap))
         out.extend(['<h3>Evidence</h3>', evidence_list(layer["evidence"], hmap),
@@ -140,13 +180,15 @@ def render(snapshot, plan, freshness):
         out.append(paragraph("Suggested checks and tests: not run by this skill."))
         if layer["depends_on"]:
             out.append(paragraph("Review first: " + ", ".join(layer["depends_on"])))
-        out.append('<h3>Diff excerpts</h3>')
+        out.extend(['<h3>Diff excerpts</h3>',
+                    paragraph("Highlighted lines are where this layer's evidence points. Review the other lines too.")])
+        cited = cited_lines(layer)
         for hid in layer["hunk_ids"]:
             hunk = hmap[hid]
             out.extend([f'<details open id="{hid}"><summary>{text(hunk["path"])} '
                         f'| old {hunk["old_start"]},{hunk["old_count"]} '
                         f'| new {hunk["new_start"]},{hunk["new_count"]} | {hid}</summary>',
-                        f'<pre><code>{text(hunk["diff"])}</code></pre></details>'])
+                        f'<pre class="diff"><code>{excerpt(hunk, cited)}</code></pre></details>'])
         out.append('</article>')
     out.append('</main></div><section><h2>Changed-file inventory</h2>')
     for file in fmap.values():
