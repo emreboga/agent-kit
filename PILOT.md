@@ -1,6 +1,6 @@
 # Pilot and release gates
 
-Status: unreleased. Human approval is required before creating a private remote repository, release tag or shared copy.
+Status: unreleased. The source lives in the private `emreboga/skills` repository. Human approval is required before a release tag or any shared copy.
 The code is ready for local implementation review. Automated results do not establish semantic usefulness or cross-agent behavior.
 
 ## Stage record
@@ -9,7 +9,7 @@ The code is ready for local implementation review. Automated results do not esta
 | --- | --- | --- |
 | 1. Foundation and fixtures | Portable skill, schema and synthetic fixtures implemented locally | Human review of the source |
 | 2. Snapshot and inventory | GET-only fetch, pagination, counts, hunk inventory and SHA race handling implemented | Live comparison against controlled GitHub PRs |
-| 3. Layering and validation | Agent guidance and deterministic validation implemented | Human assessment of actual grouping and questions |
+| 3. Layering and validation | Agent guidance, dimension ratings and deterministic validation implemented | Human assessment of actual grouping, questions and ratings |
 | 4. HTML report | Static renderer, escaping, CSP and Chrome hostile-preview checks completed | Repeat browser checks on the final release candidate |
 | 5. Cross-agent pilot | Clean-copy CLI harness and pilot procedure prepared | Actual Codex and Claude invocation plus five human-reviewed PRs |
 
@@ -19,9 +19,11 @@ The automated CLI harness uses fake GitHub responses. It does not replace real a
 Local verification completed fetch, plan validation and rendering for the public PR `cli/cli#15056`.
 Its files and text counts reconciled with GitHub's API responses. Base and head matched at the final check.
 That check does not replace the controlled edge-case PRs or comparison against GitHub's Files Changed interface.
+That run used plan version 1. No real PR has been reviewed with the version 2 dimension ratings yet.
 Chrome opened the hostile fixture with no scripts, images or automatic remote requests. The console was clear and bundled CSS applied.
 The mixed fixture showed all text excerpts and manual-review boundaries without page overflow at the inspected desktop width.
 At a 720-pixel viewport, layer navigation stacked above the content without page overflow or remote requests.
+On 2026-11-16, Chrome showed the mixed fixture's dimension ratings in the navigation and each layer, with a clear console and no page overflow.
 The independent review found truncation gaps involving metadata-only and binary changes. Those cases now have regression coverage and object-identity checks.
 Object identities and modes are now checked for every changed file. Binary markers with nonzero text counts are rejected.
 Unicode previews display visible control markers with a warning while preserving the original snapshot.
@@ -84,6 +86,7 @@ Record one row per PR and agent pairing. Keep PR links and outputs in a private 
 | Unusual or unsupported files | Pending | Pending | Pending | Pending | Pending | Pending | Pending |
 
 Ask whether the reviewer mistook hunk coverage or low attention for proof of safety.
+Ask whether dimension ratings led to useful checks or were read as quality grades.
 Ask which questions led to useful inspection and which led nowhere. Review speed alone is not success.
 Resolve misleading guidance and setup failures before widening the pilot.
 
@@ -96,4 +99,4 @@ Both clean agent installations must complete the full workflow. Hostile content 
 Human reviewers must find the grouping useful without treating it as approval or a security certification.
 
 Stop for human review with the source, test results, independent findings and remaining limitations.
-Do not tag, publish a release, create a remote or share the repository until that review approves the specific action.
+Do not tag, publish a release or share the repository until that review approves the specific action.

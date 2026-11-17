@@ -2,7 +2,7 @@
 
 `semantic-review` helps an engineer review a GitHub pull request through a local HTML guide.
 The active Codex or Claude Code session groups changes into semantic layers: related changes that a human should review together.
-Each layer contains evidence, attention guidance, reviewer questions and suggested checks.
+Each layer contains evidence, attention guidance, reviewer questions, suggested checks and ratings for design, readability and naming.
 The human inspects the code and decides whether to approve the PR.
 
 The Python scripts fetch data, check the plan and render HTML. They do not call a model or generate the semantic grouping.
@@ -86,7 +86,7 @@ Keep the installation outside the target checkout. Direct project installations 
 Scripts there could be changed by the PR and must not become review tools.
 
 Start a fresh terminal agent session and verify that it discovers the skill.
-See the official [Codex skills](https://developers.openai.com/codex/skills) and [Claude Code skills](https://code.claude.com/docs/en/skills) documentation for discovery troubleshooting.
+See the official [Codex skills](https://learn.chatgpt.com/docs/build-skills) and [Claude Code skills](https://code.claude.com/docs/en/skills) documentation for discovery troubleshooting.
 The optional gh skill installer is not part of this workflow; private-source installation through it remains unverified.
 
 ## Use the guide
@@ -138,7 +138,7 @@ It creates `snapshot.json` and an **incomplete** `plan.json` template in that ru
 It does not create an HTML report or fill the plan's guidance.
 
 Have the agent read [the plan contract](skills/semantic-review/references/plan.md) and [review guidance](skills/semantic-review/references/review-guidance.md).
-It must fill the overview, layer guidance, hunk assignments, review order and acknowledgements of manual-review files.
+It must fill the overview, layer guidance and ratings, hunk assignments, review order and acknowledgements of manual-review files.
 Preserve the recorded snapshot ID and keep `plan.json` at mode `0600` when editing or replacing it.
 Do not edit `snapshot.json` to make a plan pass. The scripts check its hash and recompute its inventory.
 
