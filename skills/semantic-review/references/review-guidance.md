@@ -12,10 +12,11 @@ Cite actual hunk lines for evidence. When context is missing, name it and explai
 ## Settle what the code can answer
 
 Ask the reviewer only what needs a person: product intent, a design decision or runtime knowledge.
-If tracked code at the recorded SHAs answers a question, read it. State the answer with its file and line instead of asking.
+If tracked code answers a question, fetch that file from GitHub at the recorded SHA. Don't read the local checkout.
+State the answer with its file and line instead of asking.
 Name the file, symbol or type each question is about. "The existing types" gives the reviewer nothing to open.
 
-A claim about code outside the layer's hunks must come from reading that file at `head_sha` or `diff_base_sha`. Name the file.
+A claim about code outside the diff must come from reading that file at `head_sha` or `diff_base_sha`. Name the file.
 If your only source is a code comment, say "the comment says". Don't restate a comment as observed behavior.
 
 List only risks this PR introduces or changes. For each one, check whether the diff already handles or labels it. Say how.

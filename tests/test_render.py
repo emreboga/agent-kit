@@ -40,6 +40,37 @@ class DiffExcerptTests(unittest.TestCase):
         expected_new = hunk["new_start"] if first[0] in " +" else ""
         self.assertIn(f'<span class="ln">{expected_old}</span><span class="ln">{expected_new}</span>', self.html())
 
+    def cite(self, path, *lines):
+        """Replace the evidence of the layer holding `path`'s first hunk with `(side, line, explanation)` items."""
+        hunk = next(h for h in self.snap["inventory"]["hunks"] if h["path"] == path)
+        layer = next(l for l in self.plan["layers"] if hunk["id"] in l["hunk_ids"])
+        layer["evidence"] = [{"hunk_id": hunk["id"], "side": side, "line": line, "explanation": note}
+                             for side, line, note in lines]
+        return hunk["id"]
+
+    def test_a_line_cited_on_both_sides_gets_both_anchors_and_notes(self):
+        # `@@ -1,2 +1,2 @@` ends with the unchanged line 2 on both sides, after a removed and an added line.
+        hid = self.cite("src/retry.py", ("old", 2, "Old side note."), ("new", 2, "New side note."))
+        self.assertIn(f'<span id="{hid}-old-2"></span><span id="{hid}-new-2"></span>'
+                      '<span class="row context cited"><span class="ln">2</span><span class="ln">2</span> timeout = 10</span>'
+                      '<span class="row note">Old side note.</span><span class="row note">New side note.</span>',
+                      self.html())
+
+    def test_no_newline_marker_is_not_counted_as_a_line(self):
+        hid = self.cite("config-link", ("new", 1, "The link target."))
+        # The fixture's dimension ratings cite the same line, so their note may follow this one.
+        self.assertRegex(self.html(), re.escape(
+            f'<span id="{hid}-new-1"></span><span class="row add cited"><span class="ln"></span>'
+            '<span class="ln">1</span>+../config</span><span class="row note">The link target.</span>')
+            + r'(<span class="row note">[^<]*</span>)*' + re.escape('<span class="row marker">\\ No newline at end of file</span>'))
+
+    def test_every_link_has_a_target_and_ids_are_unique(self):
+        self.cite("src/retry.py", ("old", 1, "Removed."), ("old", 2, "Old."), ("new", 2, "New."))
+        html = self.html()
+        ids = re.findall(r' id="([^"]+)"', html)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertLessEqual(set(re.findall(r'href="#([^"]+)"', html)), set(ids))
+
     def test_identical_explanations_on_one_line_show_once(self):
         explanation = self.evidence["explanation"]
         for rating in self.layer["dimensions"].values():
