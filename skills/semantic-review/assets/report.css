@@ -11,7 +11,8 @@ nav { position: sticky; top: 1rem; align-self: start; }
 nav li { margin-bottom: .7rem; }
 article { padding: 1.2rem; background: #192630; border: 1px solid #48606d; border-radius: .4rem; }
 .attention { display: inline-block; border: 1px solid; padding: .1rem .6rem; border-radius: .3rem; }
-.high { color: #ffb5a7; } .medium { color: #ffda86; } .low { color: #b6deff; }
+.high { color: #ffb5a7; } .medium { color: #ffda86; } .low { color: #b6deff; } .not-assessed { color: #a9b6bf; }
+nav .levels { margin: .3rem 0 0; padding-left: 1rem; font-size: .85rem; } nav .levels li { margin-bottom: 0; }
 pre { overflow: auto; padding: 1rem; background: #0a1218; border: 1px solid #48606d; tab-size: 4; }
 code { font-family: ui-monospace, monospace; font-size: .9rem; }
 details { margin-top: 1rem; } summary { cursor: pointer; overflow-wrap: anywhere; }

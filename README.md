@@ -117,6 +117,8 @@ Layers have IDs such as `L1`. Ask about an ID actually listed in the report, for
 The report has no persistent progress, commenting controls, automatic approvals or browser-to-agent connection.
 
 High, medium and low attention labels require explanations. Low attention does not mean a change can be skipped.
+Each layer also gets three ratings on the same scale: design and trade-offs, readability and complexity, then naming, style and docs.
+These ratings show where to look, not a quality grade. Each one cites a diff line or says `not assessed` with the missing context.
 Guidance may describe factual percentages such as thresholds. Numerical confidence scores are prohibited; validation rejects common confidence-percentage wording.
 Tests and suggested checks remain labeled `not run`. The skill does not execute the target repository's code or test commands.
 

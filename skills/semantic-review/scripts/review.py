@@ -253,7 +253,7 @@ def fetch(args):
     snapshot["snapshot_id"] = digest(snapshot)
     run = create_run(args.output_root, root)
     write_json(run, "snapshot.json", snapshot)
-    write_json(run, "plan.json", {"schema_version": 1, "snapshot_id": snapshot["snapshot_id"],
+    write_json(run, "plan.json", {"schema_version": 2, "snapshot_id": snapshot["snapshot_id"],
                                  "overview": "", "review_order": [], "manual_ack": [], "layers": []})
     print(json.dumps({"run_directory": str(run), "snapshot_id": snapshot["snapshot_id"],
                       "coverage": inv["coverage"]}))

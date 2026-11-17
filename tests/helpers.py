@@ -48,8 +48,16 @@ def plan(snap):
                        "hunk_ids": [hunk["id"]], "evidence": [{"hunk_id": hunk["id"], "side": side,
                            "line": hunk[side + "_start"], "explanation": "The cited line is visible in the recorded diff."}],
                        "tests": [], "test_note": "Suggested checks are not run. Inspect test coverage manually.",
-                       "depends_on": []})
-    return {"schema_version": 1, "snapshot_id": snap["snapshot_id"],
+                       "depends_on": [], "dimensions": {
+                           key: {"attention": attention, "reason": "The fixture supplies no codebase conventions to compare against."
+                                 if attention == "not assessed" else "The cited line is the only visible change in this hunk.",
+                                 "evidence": [] if attention == "not assessed" else [
+                                     {"hunk_id": hunk["id"], "side": side, "line": hunk[side + "_start"],
+                                      "explanation": "The cited line is visible in the recorded diff."}],
+                                 "question": "Would a reader of this file expect this change here?"}
+                           for key, attention in (("design", "medium"), ("readability", "low"),
+                                                  ("naming_style_docs", "not assessed"))}})
+    return {"schema_version": 2, "snapshot_id": snap["snapshot_id"],
             "overview": "Synthetic fixture preview. Human review of the actual PR remains required.",
             "review_order": [layer["id"] for layer in layers],
             "manual_ack": [f["file_id"] for f in snap["inventory"]["manual_review"]], "layers": layers}

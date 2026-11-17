@@ -7,7 +7,11 @@ from inventory import require
 
 LAYER_FIELDS = {"id", "title", "why", "attention", "attention_reason", "summary",
                 "affected_behavior", "risks", "uncertainties", "questions", "checks",
-                "hunk_ids", "evidence", "tests", "test_note", "depends_on"}
+                "hunk_ids", "evidence", "tests", "test_note", "depends_on", "dimensions"}
+# The renderer shows these labels in this order. A key added here also needs a schema entry.
+DIMENSIONS = {"design": "Design and trade-offs", "readability": "Readability and complexity",
+              "naming_style_docs": "Naming, style and docs"}
+DIMENSION_LEVELS = ("high", "medium", "low", "not assessed")
 PERCENTAGE = r"\d+(?:\.\d+)?\s*(?:%|percent\b)"
 CONFIDENCE_PERCENTAGE = re.compile(
     rf"\b{PERCENTAGE}\s*(?:confident|confidence|certain|certainty|safe|sure)\b|"
@@ -34,9 +38,35 @@ def ids(value, allowed):
     require(len(value) == len(set(value)) and set(value) <= allowed, "Duplicate or invented reference.")
 
 
+def evidence_lines(value, layer, hunks):
+    require(isinstance(value, list), "Evidence must be a list.")
+    for evidence in value:
+        obj(evidence, {"hunk_id", "side", "line", "explanation"})
+        require(evidence["hunk_id"] in layer["hunk_ids"], "Evidence points outside its layer.")
+        require(evidence["side"] in ("old", "new") and type(evidence["line"]) is int,
+                "Invalid evidence line reference.")
+        hunk = hunks[evidence["hunk_id"]]
+        start, count = hunk[evidence["side"] + "_start"], hunk[evidence["side"] + "_count"]
+        require(start <= evidence["line"] < start + count, "Evidence line is outside the hunk.")
+        prose(evidence["explanation"])
+
+
+def dimensions(value, layer, hunks):
+    obj(value, set(DIMENSIONS))
+    for rating in value.values():
+        obj(rating, {"attention", "reason", "evidence", "question"})
+        require(rating["attention"] in DIMENSION_LEVELS, "Invalid dimension attention level.")
+        prose(rating["reason"])
+        prose(rating["question"])
+        evidence_lines(rating["evidence"], layer, hunks)
+        # A rating without a cited line cannot be checked. "Not assessed" cites nothing because nothing was rated.
+        require(bool(rating["evidence"]) == (rating["attention"] != "not assessed"),
+                "Rated dimensions need evidence; not assessed dimensions must not cite any.")
+
+
 def validate(plan, snapshot):
     obj(plan, {"schema_version", "snapshot_id", "overview", "review_order", "manual_ack", "layers"})
-    require(type(plan["schema_version"]) is int and plan["schema_version"] == 1,
+    require(type(plan["schema_version"]) is int and plan["schema_version"] == 2,
             "Unsupported plan version.")
     require(plan["snapshot_id"] == snapshot["snapshot_id"], "Plan belongs to a different snapshot.")
     prose(plan["overview"])
@@ -62,15 +92,8 @@ def validate(plan, snapshot):
         require(bool(layer["hunk_ids"]), "A layer must contain a text hunk.")
         assigned.extend(layer["hunk_ids"])
         require(isinstance(layer["evidence"], list) and bool(layer["evidence"]), "Evidence is required.")
-        for evidence in layer["evidence"]:
-            obj(evidence, {"hunk_id", "side", "line", "explanation"})
-            require(evidence["hunk_id"] in layer["hunk_ids"], "Evidence points outside its layer.")
-            require(evidence["side"] in ("old", "new") and type(evidence["line"]) is int,
-                    "Invalid evidence line reference.")
-            hunk = hunks[evidence["hunk_id"]]
-            start, count = hunk[evidence["side"] + "_start"], hunk[evidence["side"] + "_count"]
-            require(start <= evidence["line"] < start + count, "Evidence line is outside the hunk.")
-            prose(evidence["explanation"])
+        evidence_lines(layer["evidence"], layer, hunks)
+        dimensions(layer["dimensions"], layer, hunks)
         require(isinstance(layer["tests"], list), "Expected test evidence.")
         for test in layer["tests"]:
             obj(test, {"hunk_id", "description", "status"})

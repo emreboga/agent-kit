@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:semantic-review:plan:1",
+  "$id": "urn:semantic-review:plan:2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,7 +13,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 1,
+      "const": 2,
       "type": "integer"
     },
     "snapshot_id": {
@@ -63,7 +63,8 @@
           "evidence",
           "tests",
           "test_note",
-          "depends_on"
+          "depends_on",
+          "dimensions"
         ],
         "properties": {
           "id": {
@@ -141,34 +142,7 @@
           "evidence": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "hunk_id",
-                "side",
-                "line",
-                "explanation"
-              ],
-              "properties": {
-                "hunk_id": {
-                  "type": "string",
-                  "pattern": "^H[0-9a-f]{24}$"
-                },
-                "side": {
-                  "enum": [
-                    "old",
-                    "new"
-                  ]
-                },
-                "line": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "explanation": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
+              "$ref": "#/$defs/evidence"
             },
             "minItems": 1
           },
@@ -210,10 +184,97 @@
             },
             "minItems": 0,
             "uniqueItems": true
+          },
+          "dimensions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "design",
+              "readability",
+              "naming_style_docs"
+            ],
+            "properties": {
+              "design": {
+                "$ref": "#/$defs/dimension"
+              },
+              "readability": {
+                "$ref": "#/$defs/dimension"
+              },
+              "naming_style_docs": {
+                "$ref": "#/$defs/dimension"
+              }
+            }
           }
         }
       },
       "minItems": 0
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hunk_id",
+        "side",
+        "line",
+        "explanation"
+      ],
+      "properties": {
+        "hunk_id": {
+          "type": "string",
+          "pattern": "^H[0-9a-f]{24}$"
+        },
+        "side": {
+          "enum": [
+            "old",
+            "new"
+          ]
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "dimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attention",
+        "reason",
+        "evidence",
+        "question"
+      ],
+      "properties": {
+        "attention": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "not assessed"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "minItems": 0
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

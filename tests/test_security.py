@@ -45,6 +45,10 @@ class SecurityTests(unittest.TestCase):
         for key in ("risks", "uncertainties", "questions", "checks"):
             layer[key] = [payload]
         layer["evidence"][0]["explanation"] = payload
+        for rating in layer["dimensions"].values():
+            rating.update(reason=payload, question=payload)
+            for evidence in rating["evidence"]:
+                evidence["explanation"] = payload
         layer["tests"] = [{"hunk_id": layer["hunk_ids"][0], "description": payload, "status": "not run"}]
         markup = render(snap, guide, dict(status="current", message=payload, checked_at=payload))
         doc = Document()

@@ -61,7 +61,8 @@ class ValidationTests(unittest.TestCase):
             validate(self.plan, self.snap)
 
     def test_bound_to_snapshot_and_strict_fields(self):
-        for key, value in [("snapshot_id", "0" * 64), ("schema_version", True), ("extra", "invented")]:
+        for key, value in [("snapshot_id", "0" * 64), ("schema_version", True), ("schema_version", 1),
+                           ("extra", "invented")]:
             invalid = copy.deepcopy(self.plan)
             invalid[key] = value
             with self.subTest(key=key), self.assertRaises(ReviewError):
@@ -91,6 +92,37 @@ class ValidationTests(unittest.TestCase):
         layer["evidence"][0]["explanation"] = values[1]
         layer["tests"] = [{"hunk_id": layer["hunk_ids"][0], "description": values[2], "status": "not run"}]
         validate(self.plan, self.snap)
+
+    def test_dimension_levels_and_evidence(self):
+        rating = self.plan["layers"][0]["dimensions"]["design"]
+        for attention in ("high", "medium", "low"):
+            rating["attention"] = attention
+            validate(self.plan, self.snap)
+        unassessed = copy.deepcopy(self.plan)
+        unassessed["layers"][0]["dimensions"]["design"].update(attention="not assessed", evidence=[])
+        validate(unassessed, self.snap)
+        other_hunk = self.plan["layers"][1]["hunk_ids"][0]
+        for change in ({"attention": "safe"}, {"attention": "not assessed"}, {"evidence": []},
+                       {"reason": " "}, {"question": ""}, {"reason": "99% confident"},
+                       {"evidence": [dict(rating["evidence"][0], line=999)]},
+                       {"evidence": [dict(rating["evidence"][0], hunk_id=other_hunk)]}):
+            invalid = copy.deepcopy(self.plan)
+            invalid["layers"][0]["dimensions"]["design"].update(change)
+            with self.subTest(change=change), self.assertRaises(ReviewError):
+                validate(invalid, self.snap)
+
+    def test_dimensions_are_exact(self):
+        for change in ("drop", "extra", "field"):
+            invalid = copy.deepcopy(self.plan)
+            dims = invalid["layers"][0]["dimensions"]
+            if change == "drop":
+                del dims["readability"]
+            elif change == "extra":
+                dims["security"] = copy.deepcopy(dims["design"])
+            else:
+                dims["design"]["score"] = 3
+            with self.subTest(change=change), self.assertRaises(ReviewError):
+                validate(invalid, self.snap)
 
     def test_review_order_and_dependency_cycles(self):
         self.plan["layers"][1]["depends_on"] = ["L1"]

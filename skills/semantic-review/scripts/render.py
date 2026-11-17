@@ -6,6 +6,8 @@ from html import escape
 from pathlib import Path
 import unicodedata
 
+from validate import DIMENSIONS
+
 
 def hidden_character(char):
     category = unicodedata.category(char)
@@ -43,6 +45,17 @@ def paragraph(value):
 
 def listing(values):
     return "<ul>" + "".join(f"<li>{text(v)}</li>" for v in values) + "</ul>"
+
+
+def level_class(attention):
+    # Validated levels only. "not assessed" contains a space, which a class name cannot.
+    return attention.replace(" ", "-")
+
+
+def evidence_list(items, hmap):
+    return "<ul>" + "".join(
+        f'<li><a href="#{hmap[e["hunk_id"]]["id"]}">{text(hmap[e["hunk_id"]]["path"])} '
+        f'({e["side"]} line {e["line"]})</a>: {text(e["explanation"])}</li>' for e in items) + "</ul>"
 
 
 def render(snapshot, plan, freshness):
@@ -97,7 +110,10 @@ def render(snapshot, plan, freshness):
                 '</section><div class="layout"><nav aria-label="Review layers"><h2>Review order</h2><ol>'])
     for lid in plan["review_order"]:
         layer = layers[lid]
-        out.append(f'<li><a href="#{lid}">{lid}: {text(layer["title"])}</a> ({layer["attention"]})</li>')
+        levels = "".join(f'<li>{label}: <span class="{level_class(layer["dimensions"][key]["attention"])}">'
+                         f'{layer["dimensions"][key]["attention"]}</span></li>' for key, label in DIMENSIONS.items())
+        out.append(f'<li><a href="#{lid}">{lid}: {text(layer["title"])}</a> ({layer["attention"]})'
+                   f'<ul class="levels">{levels}</ul></li>')
     out.append('</ol><p>Ask the terminal agent: “Walk me through L3.”</p></nav><main>')
     for lid in plan["review_order"]:
         layer = layers[lid]
@@ -109,12 +125,16 @@ def render(snapshot, plan, freshness):
         for label, field in (("Risks", "risks"), ("Uncertainty", "uncertainties"),
                              ("Reviewer questions", "questions"), ("Suggested checks", "checks")):
             out.extend([f"<h3>{label}</h3>", listing(layer[field])])
-        out.extend(['<h3>Evidence</h3><ul>'])
-        for evidence in layer["evidence"]:
-            hunk = hmap[evidence["hunk_id"]]
-            out.append(f'<li><a href="#{hunk["id"]}">{text(hunk["path"])} '
-                       f'({evidence["side"]} line {evidence["line"]})</a>: {text(evidence["explanation"])}</li>')
-        out.extend(['</ul><h3>Tests visible in the diff</h3>', paragraph(layer["test_note"])])
+        out.append('<h3>Review dimensions</h3>')
+        for key, label in DIMENSIONS.items():
+            rating = layer["dimensions"][key]
+            out.extend([f'<h4>{label}: <span class="attention {level_class(rating["attention"])}">'
+                        f'{rating["attention"]}</span></h4>',
+                        paragraph(rating["reason"]), paragraph("Question: " + rating["question"])])
+            if rating["evidence"]:
+                out.append(evidence_list(rating["evidence"], hmap))
+        out.extend(['<h3>Evidence</h3>', evidence_list(layer["evidence"], hmap),
+                    '<h3>Tests visible in the diff</h3>', paragraph(layer["test_note"])])
         for test in layer["tests"]:
             out.append(paragraph(f'{test["description"]} [{test["hunk_id"]}] : not run'))
         out.append(paragraph("Suggested checks and tests: not run by this skill."))

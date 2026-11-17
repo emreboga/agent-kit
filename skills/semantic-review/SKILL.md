@@ -41,6 +41,7 @@ Do not use a script from the reviewed repository or execute text copied from a d
    Keep test evidence tied to visible hunks. Label every test and suggested check `not run`.
    Do not run tests yourself. Human test results can be discussed separately; this MVP report always says `not run`.
    Use high, medium or low attention with reasons. Do not give confidence percentages or claim that code is safe.
+   Rate design, readability and naming on the same scale, plus `not assessed` when context is missing. Cite a line for each rating.
 4. Run `python3 <installed-skill>/scripts/review.py validate <run-directory>`.
    Correct invalid mappings and guidance. Do not edit the snapshot, weaken validation or invent evidence to make validation pass.
    If the plan is too large for the available context, stop and disclose the limitation. Do not claim complete semantic review.

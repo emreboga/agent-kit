@@ -1,4 +1,4 @@
-# Plan contract, version 1
+# Plan contract, version 2
 
 The machine-readable shape is [plan.schema.json](plan.schema.json).
 `scripts/validate.py` also checks relationships that JSON Schema cannot express.
@@ -9,7 +9,7 @@ Replace it with this structure. Use actual snapshot IDs and hunk IDs.
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "snapshot_id": "copy from snapshot.json",
   "overview": "Explain the changed behavior and the review boundaries.",
   "review_order": ["L1"],
@@ -35,7 +35,37 @@ Replace it with this structure. Use actual snapshot IDs and hunk IDs.
     }],
     "tests": [],
     "test_note": "No tests are visible in this layer's diff; suggested checks are not run.",
-    "depends_on": []
+    "depends_on": [],
+    "dimensions": {
+      "design": {
+        "attention": "high",
+        "reason": "The budget moves from each client into the shared loop, so callers can no longer set their own.",
+        "evidence": [{
+          "hunk_id": "copy the same hunk ID",
+          "side": "new",
+          "line": 12,
+          "explanation": "The loop reads one budget for every caller."
+        }],
+        "question": "Should callers with tighter deadlines be able to override the budget?"
+      },
+      "readability": {
+        "attention": "low",
+        "reason": "The exit condition is one comparison next to the counter it reads.",
+        "evidence": [{
+          "hunk_id": "copy the same hunk ID",
+          "side": "new",
+          "line": 12,
+          "explanation": "The comparison and the counter share a line."
+        }],
+        "question": "Is the counter's starting value clear without reading the caller?"
+      },
+      "naming_style_docs": {
+        "attention": "not assessed",
+        "reason": "No other retry settings were found at the recorded commits to compare naming against.",
+        "evidence": [],
+        "question": "Does max_attempts match how other settings in this service are named?"
+      }
+    }
   }]
 }
 ```
@@ -45,6 +75,11 @@ Evidence must reference a hunk assigned to that layer. Paths and excerpts are de
 Use the old side for removed lines. An empty side has no valid evidence lines.
 `tests` items have exactly `hunk_id`, `description` and `status`. Status must be `not run`.
 List relevant tests visible in the diff. Describe missing coverage and suggested checks in `test_note` and `checks`.
+`dimensions` has exactly three entries: `design`, `readability` and `naming_style_docs`.
+Each has exactly `attention`, `reason`, `evidence` and `question`.
+Attention is `high`, `medium`, `low` or `not assessed`.
+A rated dimension needs at least one evidence line, checked like layer evidence.
+A `not assessed` dimension has an empty evidence list and a reason naming the missing context.
 All guidance fields require text. For uncertainty, describe a specific context gap or explain what the available evidence resolves.
 Factual percentages, such as alert thresholds and Git similarity values, are allowed.
 Do not give numerical confidence scores or imply that code is safe.
