@@ -39,23 +39,6 @@ STALE means the PR's base or head changed after the fetch. UNVERIFIED means the 
 
 The skill fails closed. Incomplete or unparseable diffs, counts that disagree with GitHub, PRs with 3,000 files or more and PRs that change mid-fetch all block the report.
 
-## Running the scripts
-
-```sh
-skill=~/.claude/skills/semantic-review
-python3 "$skill/scripts/review.py" fetch 123          # prints run_directory
-python3 "$skill/scripts/review.py" validate "$run"
-python3 "$skill/scripts/review.py" render "$run"
-```
-
-`validate` is offline. Don't edit `snapshot.json`, because the scripts check its hash. The plan format is in [references/plan.md](skills/semantic-review/references/plan.md).
-
-| Exit code | Meaning |
-| --- | --- |
-| `0` | Success. For `render`, the PR was unchanged at the final check. |
-| `2` | Blocked. Any existing `report.html` is not current. |
-| `3` | `render` wrote a STALE or UNVERIFIED report. |
-
 ## Storage and privacy
 
 Runs go under `~/.local/state/semantic-review` (`--output-root` to change). Folders must be `0700` and files `0600`.
@@ -72,6 +55,15 @@ python3 -B tests/make_preview.py --hostile --unicode   # synthetic report previe
 ```
 
 Tests use only the standard library, a fake `gh` and synthetic diffs.
+
+### How it works
+
+`review.py fetch` reads the PR, file list, raw diff and tree data from GitHub. `github_objects.py` reads tree data one directory at a time, without fetching file contents or following symlinks.
+`inventory.py` parses the diff and cross-checks it against GitHub's counts, modes and blob IDs. Anything missing or unrecognised blocks the run.
+The result is `snapshot.json`. Its SHA-256 is the snapshot ID. Every later step recomputes the hash and the hunk list.
+
+The agent writes `plan.json` against that ID. `validate.py` checks that every hunk is in exactly one layer and every cited line exists.
+`render.py` escapes everything into static HTML. `review.py render` then rechecks the PR's base and head on GitHub and marks the report STALE if either moved.
 
 | Path | Contents |
 | --- | --- |
