@@ -7,16 +7,6 @@ The agent groups the PR's diff into layers of related changes. Each layer says w
 The skill's Python scripts fetch the PR from GitHub, check the agent's grouping and build the report.
 The skill only reads from GitHub. It doesn't run the PR's code or change your checkout.
 
-## Requirements
-
-- macOS with Python 3.9 or later and Git.
-- The GitHub CLI (`gh`), logged in with read access to the PR and the repository contents.
-- Codex or Claude Code.
-- A clone of the repository you're reviewing, with `origin` on GitHub.com.
-
-`origin` can use `git@github.com:`, `https://github.com/` or `ssh://git@github.com/`. GitHub Enterprise and URLs with embedded credentials don't work.
-A PR URL must match `origin`. If `origin` is your fork, review upstream PRs from an upstream clone.
-
 ## Install
 
 Clone this repository. From its root, copy the whole `skills/semantic-review` folder into your agent's skills folder.
@@ -60,6 +50,9 @@ $semantic-review https://github.com/OWNER/REPO/pull/123
 ```
 
 A bare number means a PR in `origin`. URLs must be plain, without a query string or `#` fragment.
+
+`origin` must be on GitHub.com, as `git@github.com:`, `https://github.com/` or `ssh://git@github.com/`.
+A PR URL must match `origin`. If `origin` is your fork, review upstream PRs from an upstream clone.
 
 The agent then:
 
