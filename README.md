@@ -2,17 +2,16 @@
 
 `semantic-review` turns a GitHub pull request into a local HTML guide that helps you review it. It runs inside Codex or Claude Code.
 
-The agent groups the PR's diff into layers of related changes. Each layer says why its changes belong together and where to focus. It lists risks, questions and checks. It cites the diff lines behind each one. You still read the code and decide whether to approve.
+The agent groups the PR's diff into layers of related changes. Each layer says why its changes belong together and where to focus. It lists risks, questions and checks. It cites the diff lines behind each one.
 
-The Python scripts fetch the PR, check the agent's plan and render the HTML. They never call a model. The skill doesn't run the PR's code, change your checkout or write to GitHub.
-
-This is an unreleased pilot. Nobody has yet confirmed that either agent finds and runs the skill as intended. [PILOT.md](PILOT.md) lists what still needs checking before release.
+The skill's Python scripts fetch the PR from GitHub, check the agent's grouping and build the report.
+The skill only reads from GitHub. It doesn't run the PR's code or change your checkout.
 
 ## Requirements
 
 - macOS with Python 3.9 or later and Git.
 - The GitHub CLI (`gh`), logged in with read access to the PR and the repository contents.
-- A Codex or Claude Code session. The skill needs no model API key of its own.
+- Codex or Claude Code.
 - A clone of the repository you're reviewing, with `origin` on GitHub.com.
 
 `origin` can use `git@github.com:`, `https://github.com/` or `ssh://git@github.com/`. GitHub Enterprise and URLs with embedded credentials don't work.
@@ -20,8 +19,7 @@ A PR URL must match `origin`. If `origin` is your fork, review upstream PRs from
 
 ## Install
 
-Clone this private repository and check out a commit that has been reviewed. Don't assume the latest `main` has been.
-From the root of that checkout, copy the whole `skills/semantic-review` folder into your agent's skills folder.
+Clone this repository. From its root, copy the whole `skills/semantic-review` folder into your agent's skills folder.
 
 For Claude Code:
 
@@ -43,7 +41,7 @@ mkdir -p "$HOME/.agents/skills" &&
 cp -R skills/semantic-review "$HOME/.agents/skills/semantic-review"
 ```
 
-Both stop if a copy is already installed. To update, compare the installed folder with the new commit, then replace it.
+Both stop if a copy is already installed. To update, delete the installed folder and run the command again.
 Don't install the skill inside the repository you're reviewing. A PR could change the scripts it would then run.
 
 Start a new agent session so it picks up the skill.
@@ -133,8 +131,6 @@ Folders must belong to you with mode `0700`. Files must have mode `0600`, so kee
 
 Reports and snapshots can contain private source code. Don't commit, upload or attach them. Delete a run folder once you're done with it.
 
-GitHub sees authenticated read requests. Your agent's provider sees the review context, under your account's existing policies. PR descriptions and comments aren't stored.
-
 The report is static HTML with no JavaScript. Its Content Security Policy blocks every remote load. Its only outside link goes to the PR on GitHub.
 Hidden Unicode characters, such as text direction overrides, show as visible markers with a warning. Don't copy marked lines as source code.
 
@@ -168,5 +164,5 @@ Each command prints the path of a report in your temporary folder. Previews are 
 | [references/](skills/semantic-review/references/) | Plan format, its JSON schema and guidance on building layers |
 | [assets/report.css](skills/semantic-review/assets/report.css) | Styles embedded in each report |
 | [tests/](tests/) | Tests, fixtures and the preview script |
-| [PILOT.md](PILOT.md) | Manual checks done so far and what's left before release |
-| [CHANGELOG.md](CHANGELOG.md) | Changes waiting for the first release |
+| [PILOT.md](PILOT.md) | Manual checks and release criteria |
+| [CHANGELOG.md](CHANGELOG.md) | Release notes |
