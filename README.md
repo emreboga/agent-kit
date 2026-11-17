@@ -61,13 +61,13 @@ Tests use only the standard library, a fake `gh` and synthetic diffs.
 The scripts before the agent make its output checkable. They list every hunk first, so validation can prove nothing was skipped and no cited line was invented.
 They also catch truncated diffs from GitHub and pin the PR to one version.
 
-- **Script:** `review.py fetch` reads the PR, file list, raw diff and tree data from GitHub. Tree reads go through `github_objects.py`, which never fetches file contents or follows symlinks.
-- **Script:** `inventory.py` parses the diff and cross-checks it against GitHub's counts, modes and blob IDs. Anything missing or unrecognised blocks the run.
-- **Script:** the result is `snapshot.json`. Its SHA-256 is the snapshot ID, which later steps recompute.
-- **AI agent:** reads the snapshot, groups the hunks into layers and writes `plan.json` against that ID.
-- **Script:** `validate.py` checks that every hunk is in exactly one layer and every cited line exists.
-- **Script:** `render.py` escapes everything into static HTML.
-- **Script:** `review.py render` rechecks the PR's base and head on GitHub and marks the report STALE if either moved.
+- `review.py fetch` reads the PR, file list, raw diff and tree data from GitHub. Tree reads go through `github_objects.py`, which never fetches file contents or follows symlinks.
+- `inventory.py` parses the diff and cross-checks it against GitHub's counts, modes and blob IDs. Anything missing or unrecognised blocks the run.
+- The result is `snapshot.json`. Its SHA-256 is the snapshot ID, which later steps recompute.
+- **Agent:** reads the snapshot, groups the hunks into layers and writes `plan.json` against that ID.
+- `validate.py` checks that every hunk is in exactly one layer and every cited line exists.
+- `render.py` escapes everything into static HTML.
+- `review.py render` rechecks the PR's base and head on GitHub and marks the report STALE if either moved.
 
 | Path | Contents |
 | --- | --- |
