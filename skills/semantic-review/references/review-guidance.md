@@ -6,9 +6,24 @@ A concern can cross files. A file can have hunks in several layers.
 Do not split a hunk to manufacture coverage. Explain shared concerns and dependencies when one hunk spans behaviors.
 
 Recommend an order that exposes contracts before their callers and foundations before dependent changes.
-Explain why each group belongs together. Ask questions a human can answer with a concrete inspection or check.
-Distinguish what the diff shows from assumptions about runtime behavior. Cite actual hunk lines for evidence.
-When context is missing, name it and explain which conclusion it prevents.
+Explain why each group belongs together. Distinguish what the diff shows from assumptions about runtime behavior.
+Cite actual hunk lines for evidence. When context is missing, name it and explain which conclusion it prevents.
+
+## Settle what the code can answer
+
+Ask the reviewer only what needs a person: product intent, a design decision or runtime knowledge.
+If tracked code answers a question, fetch that file from GitHub at the recorded SHA. Don't read the local checkout.
+State the answer with its file and line instead of asking.
+Name the file, symbol or type each question is about. "The existing types" gives the reviewer nothing to open.
+
+A claim about code outside the diff must come from reading that file at `head_sha` or `diff_base_sha`. Name the file.
+If your only source is a code comment, say "the comment says". Don't restate a comment as observed behavior.
+
+List only risks this PR introduces or changes. For each one, check whether the diff already handles or labels it. Say how.
+Leave risks, uncertainties, questions or checks empty when there is nothing real to say. Padding hides the items that matter.
+A layer with no runtime change, such as a moved function or a comment, says so in its affected behavior.
+
+## Attention
 
 Attention is guidance about where a reviewer should concentrate, not a probability or a safety verdict.
 
@@ -23,7 +38,8 @@ For binaries, submodules and symlinks, explain the manual review boundary withou
 ## Review dimensions
 
 Rate each layer on three dimensions with the same attention scale. Each rating says where to look, not how good the code is.
-Cite the line that prompted the rating and ask a question the reviewer can answer by inspecting code.
+Cite the line that prompted the rating. Add a question only when it asks something the layer's questions don't.
+Otherwise leave the question empty. The same question asked twice reads as two separate concerns.
 
 - Design and trade-offs: the approach the diff commits to, a real alternative and what the choice costs.
   The snapshot has no PR description, so the author's reasons are unknown. Ask about them rather than guessing.

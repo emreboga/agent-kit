@@ -33,6 +33,8 @@ Rendering checks GitHub again and writes `report.html`. Ask about a layer by ID,
 Each layer has an attention level (high, medium or low) with a reason. It also rates design and trade-offs, readability and complexity, then naming, style and docs.
 Ratings use the same scale plus `not assessed` when the agent lacked context. They say where to look, not how good the code is. Low never means skip.
 
+Each layer's diff highlights the lines its evidence cites, with the explanation under each one. The other lines still need review.
+
 Tests and suggested checks are always `not run`. Binary files, submodules, symlinks and changes with no text are listed under "Manual review required".
 
 STALE means the PR's base or head changed after the fetch. UNVERIFIED means the final GitHub check failed. Either way, run a new review.

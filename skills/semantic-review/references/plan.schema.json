@@ -104,7 +104,7 @@
               "type": "string",
               "minLength": 1
             },
-            "minItems": 1
+            "minItems": 0
           },
           "uncertainties": {
             "type": "array",
@@ -112,7 +112,7 @@
               "type": "string",
               "minLength": 1
             },
-            "minItems": 1
+            "minItems": 0
           },
           "questions": {
             "type": "array",
@@ -120,7 +120,7 @@
               "type": "string",
               "minLength": 1
             },
-            "minItems": 1
+            "minItems": 0
           },
           "checks": {
             "type": "array",
@@ -128,7 +128,7 @@
               "type": "string",
               "minLength": 1
             },
-            "minItems": 1
+            "minItems": 0
           },
           "hunk_ids": {
             "type": "array",
@@ -272,7 +272,7 @@
         },
         "question": {
           "type": "string",
-          "minLength": 1
+          "minLength": 0
         }
       }
     }

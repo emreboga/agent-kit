@@ -79,21 +79,20 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn("url(", css)
 
     def test_final_state_check_occurs_after_diff_excerpts_are_built(self):
-        from render import text as escaped
+        from render import excerpt
         snap = snapshot()
-        excerpts = {h["diff"] for h in snap["inventory"]["hunks"]}
+        excerpts = {h["id"] for h in snap["inventory"]["hunks"]}
         observed = set()
 
-        def observe(value):
-            if value in excerpts:
-                observed.add(value)
-            return escaped(value)
+        def observe(hunk, cited):
+            observed.add(hunk["id"])
+            return excerpt(hunk, cited)
 
         def recheck():
             self.assertEqual(observed, excerpts)
             return dict(status="stale", message="STALE: changed while building excerpts", checked_at="final time")
 
-        with patch("render.text", side_effect=observe):
+        with patch("render.excerpt", side_effect=observe):
             html = render(snap, plan(snap), recheck)
         self.assertIn("STALE: changed while building excerpts", html)
         self.assertIn("final time", html)
