@@ -33,7 +33,9 @@ Rendering checks GitHub again and writes `report.html`. Ask about a layer by ID,
 Each layer has an attention level (high, medium or low) with a reason. It also rates design and trade-offs, readability and complexity, then naming, style and docs.
 Ratings use the same scale plus `not assessed` when the agent lacked context. They say where to look, not how good the code is. Low never means skip.
 
-Each layer's diff highlights the lines its evidence cites, with the explanation under each one. The other lines still need review.
+The report opens with "Start here": up to five items the agent ranked across all layers, each linking to its line. A rail lists the layers in review order. Each layer folds.
+Each layer's diff highlights the lines its evidence cites, with the explanation under each one. Ranked lines carry their number. The other lines still need review.
+Files and cited lines link to the PR's changes on GitHub, which show its current state rather than the snapshot.
 
 Tests and suggested checks are always `not run`. Binary files, submodules, symlinks and changes with no text are listed under "Manual review required".
 

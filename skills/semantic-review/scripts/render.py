@@ -6,7 +6,14 @@ from html import escape
 from pathlib import Path
 import unicodedata
 
-from validate import DIMENSIONS
+from validate import DIMENSIONS, POINT_FIELDS
+
+
+# Short names for the pills and note tags. The validator's DIMENSIONS holds the full labels.
+DIMENSION_TAGS = {"design": "Design", "readability": "Readability", "naming_style_docs": "Naming"}
+FIELD_TAGS = {"risks": "Risk", "uncertainties": "Open", "questions": "Ask", "checks": "Check, not run"}
+# Sorts unranked items after every ranked one.
+UNRANKED = 99
 
 
 def hidden_character(char):
@@ -52,28 +59,42 @@ def level_class(attention):
     return attention.replace(" ", "-")
 
 
+def pill(attention, label):
+    return f'<span class="pill {level_class(attention)}">{text(label)}</span>'
+
+
 def line_anchor(hunk_id, side, line):
     # Built from a validated hunk ID, side and integer line, so it is safe as an id and a link target.
     return f"{hunk_id}-{side}-{line}"
 
 
-def evidence_list(items, hmap):
-    return "<ul>" + "".join(
-        f'<li><a href="#{line_anchor(e["hunk_id"], e["side"], e["line"])}">{text(hmap[e["hunk_id"]]["path"])} '
-        f'({e["side"]} line {e["line"]})</a>: {text(e["explanation"])}</li>' for e in items) + "</ul>"
+def pr_file_link(pr_url, path):
+    """GitHub's anchor for a file in the PR's changes: the SHA-256 of its path. Hex digits only, so a path can't inject."""
+    return f"{pr_url}/files#diff-{hashlib.sha256(path.encode()).hexdigest()}"
+
+
+def pr_line_link(pr_url, path, side, line):
+    return f'{pr_file_link(pr_url, path)}{"R" if side == "new" else "L"}{line}'
 
 
 def cited_lines(layer):
-    """Explanations for each line the layer cites, from its evidence and its dimension ratings."""
+    """Explanations for each line the layer cites, tagged with the dimension that cites it, if any."""
     cited = {}
-    for evidence in layer["evidence"] + [e for rating in layer["dimensions"].values() for e in rating["evidence"]]:
-        key = (evidence["hunk_id"], evidence["side"], evidence["line"])
-        cited.setdefault(key, []).append(evidence["explanation"])
+    for evidence in layer["evidence"]:
+        cited.setdefault((evidence["hunk_id"], evidence["side"], evidence["line"]), []).append(("", evidence["explanation"]))
+    for key, rating in layer["dimensions"].items():
+        for evidence in rating["evidence"]:
+            cited.setdefault((evidence["hunk_id"], evidence["side"], evidence["line"]), []).append(
+                (DIMENSION_TAGS[key], evidence["explanation"]))
     return cited
 
 
-def excerpt(hunk, cited):
-    """The hunk as numbered rows. Cited rows are highlighted and followed by their explanations."""
+def note_tags(tags):
+    return f'<span class="tag">{" · ".join(tags)}</span>' if tags else ""
+
+
+def excerpt(hunk, cited, points, pr_url):
+    """The hunk as numbered rows. Cited rows are highlighted and followed by their notes and a link to the PR."""
     rows = hunk["diff"].split("\n")[:-1]
     old, new = hunk["old_start"], hunk["new_start"]
     # Rows are block elements, so they are joined without newlines. A newline in <pre> would add a blank row.
@@ -85,12 +106,28 @@ def excerpt(hunk, cited):
         old_line = old if row[0] in " -" else None
         new_line = new if row[0] in " +" else None
         keys = [(hunk["id"], side, line) for side, line in (("old", old_line), ("new", new_line)) if line is not None]
-        notes = list(dict.fromkeys(note for key in keys for note in cited.get(key, [])))
-        out.extend(f'<span id="{line_anchor(*key)}"></span>' for key in keys if key in cited)
+        # One note per distinct text, tagged with every dimension that cites it.
+        notes = {}
+        for tag, note in (entry for key in keys for entry in cited.get(key, [])):
+            tags = notes.setdefault(note, [])
+            if tag and tag not in tags:
+                tags.append(tag)
+        marks = [mark for key in keys for mark in points.get(key, [])]
+        out.extend(f'<span id="{line_anchor(*key)}"></span>' for key in keys if key in cited or key in points)
         kind = {"+": "add", "-": "del"}.get(row[0], "context")
-        out.append(f'<span class="row {kind}{" cited" if notes else ""}">'
-                   f'<span class="ln">{old_line or ""}</span><span class="ln">{new_line or ""}</span>{text(row)}</span>')
-        out.extend(f'<span class="row note">{text(note)}</span>' for note in notes)
+        state = " point" if marks else " cited" if notes else ""
+        badge = f'<span class="badge">{marks[0][0]}</span>' if marks else ""
+        out.append(f'<span class="row {kind}{state}"><span class="gut">{badge}</span><span class="ln">{old_line or ""}</span>'
+                   f'<span class="ln">{new_line or ""}</span>{text(row)}</span>')
+        rendered = ([f'<span class="row note point-note"><span class="badge">{n}</span> {text(item)}' for n, item in marks]
+                    + [f'<span class="row note">{note_tags(tags)}{text(note)}' for note, tags in notes.items()])
+        if rendered:
+            # The last note carries the link, so a cited line gets one link however many notes it has.
+            side, line = keys[-1][1:]
+            link = (f' <a class="pr" href="{text(pr_line_link(pr_url, hunk["path"], side, line))}" rel="noreferrer" '
+                    'target="_blank">View in PR</a>')
+            rendered[-1] += link
+            out.extend(note + "</span>" for note in rendered)
         old += old_line is not None
         new += new_line is not None
     return "".join(out)
@@ -104,101 +141,133 @@ def render(snapshot, plan, freshness):
            "font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; "
            "base-uri 'none'; form-action 'none'; style-src 'sha256-" + style_hash + "'")
     repo, number = snapshot["repository"], snapshot["pr"]
-    # The URL uses validated identifiers rather than any URL supplied by the PR.
+    # Every URL uses validated identifiers or a hash of a path, never a URL supplied by the PR.
     url = f"https://github.com/{repo}/pull/{number}"
     inv = snapshot["inventory"]
     hmap = {h["id"]: h for h in inv["hunks"]}
     fmap = {f["id"]: f for f in inv["files"]}
     layers = {layer["id"]: layer for layer in plan["layers"]}
+    order = plan["review_order"]
+    # Each attention point is numbered by its rank and shows the layer item it names.
+    ranked = [(n, point, layers[point["layer"]][point["field"]][point["index"]])
+              for n, point in enumerate(plan["attention_points"], 1)]
     hidden = hidden_characters(snapshot) | hidden_characters(plan)
-    unicode_notice = ""
-    if hidden:
-        unicode_notice = ('<div class="notice"><p>Unicode warning: hidden characters are displayed as [U+XXXX NAME] markers. '
-                          'Read snapshot.json for the original source text.</p>'
-                          + listing(character_label(char) for char in sorted(hidden, key=ord)) + '</div>')
+
     out = ["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
            f'<meta http-equiv="Content-Security-Policy" content="{text(csp)}">',
            '<meta name="referrer" content="no-referrer">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
            f"<title>Review guide: {text(repo)} #{number}</title><style>{css}</style></head><body>",
-           '<header><h1>Layered review guide</h1>',
-           '<p class="notice">Guidance only. This is not an approval or security certification. '
-           'Review every layer, including low-attention changes. Hunk accounting does not prove the guidance is correct.</p>',
-           notice_slot,
-           unicode_notice,
-           f'<h2>{text(snapshot["title"])}</h2><p><a href="{text(url)}" rel="noreferrer">{text(repo)} #{number}</a></p>',
-           '<div class="meta">',
-           paragraph("Base SHA: " + snapshot["base_sha"]), paragraph("Head SHA: " + snapshot["head_sha"]),
-           paragraph("Old-side context SHA: " + snapshot.get("diff_base_sha", snapshot["base_sha"])),
-           paragraph("Fetched: " + snapshot["fetched_at"]),
-           checked_slot,
-           paragraph("Snapshot: " + snapshot["snapshot_id"]), '</div></header>',
-           '<section><h2>Coverage and boundaries</h2>',
-           paragraph(f'{len(inv["files"])} files; {len(inv["hunks"])} text hunks assigned exactly once; '
-                     f'{len(inv["manual_review"])} files require manual review; 0 text hunks excluded.'),
-           paragraph("The retrieved GitHub PR diff reconciles with the file inventory. Unsupported content remains outside text review."),
-           paragraph("This is a snapshot. Verify the current PR base and head before approving. Rerun after either changes."),
-           paragraph("GitHub received read requests. The selected agent provider processes review context under your existing account policies."),
-           '<h3>Manual review required</h3>']
-    if not inv["manual_review"]:
-        out.append(paragraph("No unsupported content was identified in this snapshot."))
-    for manual in inv["manual_review"]:
-        out.extend([f'<h4 class="path">{text(manual["path"])}</h4>', listing(manual["reasons"])])
-    out.extend(['</section><section><h2>Change overview</h2>', paragraph(plan["overview"]),
-                '</section><div class="layout"><nav aria-label="Review layers"><h2>Review order</h2><ol>'])
-    for lid in plan["review_order"]:
+           '<header class="top"><div class="wrap"><p class="eyebrow">Layered review guide</p>',
+           f'<h1>{text(snapshot["title"])}</h1><p class="meta"><a href="{text(url)}" rel="noreferrer">{text(repo)} #{number}</a>',
+           f'<span>head <code>{text(snapshot["head_sha"][:12])}</code></span>', checked_slot,
+           f'<span>{len(inv["files"])} files, {len(inv["hunks"])} hunks, each in one layer</span></p>',
+           notice_slot]
+    if hidden:
+        out.append('<div class="notice"><p>Unicode warning: hidden characters are displayed as [U+XXXX NAME] markers. '
+                   'Read snapshot.json for the original source text.</p>'
+                   + listing(character_label(char) for char in sorted(hidden, key=ord)) + '</div>')
+    if inv["manual_review"]:
+        # U+FE0E asks for the text form of the sign, so it takes the warning color instead of rendering as an emoji.
+        out.append('<div class="manual" role="note"><h2><span class="icon" aria-hidden="true">\u26a0\ufe0e</span> '
+                   'Manual review required</h2><p>These files have no text diff, so no layer covers them.</p><ul>')
+        for manual in inv["manual_review"]:
+            out.append(f'<li><a class="path" href="{text(pr_file_link(url, manual["path"]))}" rel="noreferrer" target="_blank">'
+                       f'{text(manual["path"])}</a>: {text(" ".join(manual["reasons"]))}</li>')
+        out.append('</ul></div>')
+    out.append('</div></header><div class="shell wrap"><nav class="rail" aria-label="Review layers"><h2>Layers</h2><ol>')
+    for lid in order:
         layer = layers[lid]
-        levels = "".join(f'<li>{label}: <span class="{level_class(layer["dimensions"][key]["attention"])}">'
-                         f'{layer["dimensions"][key]["attention"]}</span></li>' for key, label in DIMENSIONS.items())
-        out.append(f'<li><a href="#{lid}">{lid}: {text(layer["title"])}</a> ({layer["attention"]})'
-                   f'<ul class="levels">{levels}</ul></li>')
-    out.append('</ol><p>Ask the terminal agent: “Walk me through L3.”</p></nav><main>')
-    for lid in plan["review_order"]:
+        flagged = sum(len(layer[field]) for field in POINT_FIELDS)
+        out.append(f'<li><a href="#{lid}"><span class="dot {layer["attention"]}"></span><b>{lid}</b> {text(layer["title"])}'
+                   f'<small>{layer["attention"]} · {len(layer["hunk_ids"])} hunks · {flagged} flagged</small></a></li>')
+    if order:
+        out.append(f'</ol><p class="muted">Ask the terminal agent: “Walk me through {order[0]}.”</p></nav><main>')
+    else:
+        out.append('</ol></nav><main>')
+    out.append(f'<section class="overview"><h2>Change overview</h2>{paragraph(plan["overview"])}</section>')
+    if ranked:
+        out.append('<section class="start" id="start"><h2>Start here</h2><ol>')
+        for n, point, item in ranked:
+            ref = point["line"]
+            path = hmap[ref["hunk_id"]]["path"]
+            out.append(f'<li><span class="badge">{n}</span><div><span class="tag">{FIELD_TAGS[point["field"]]} · {point["layer"]}</span>'
+                       f'{text(item)}<br><a class="where" href="#{line_anchor(ref["hunk_id"], ref["side"], ref["line"])}">'
+                       f'{text(path)}:{ref["line"]}{" (old side)" if ref["side"] == "old" else ""}</a></div></li>')
+        out.append('</ol></section>')
+    for position, lid in enumerate(order):
         layer = layers[lid]
-        out.extend([f'<article id="{lid}"><h2>{lid}: {text(layer["title"])}</h2>',
-                    f'<p class="attention {layer["attention"]}">{layer["attention"]} attention</p>',
-                    paragraph(layer["attention_reason"]), '<h3>Why these changes belong together</h3>',
-                    paragraph(layer["why"]), '<h3>Change and affected behavior</h3>',
-                    paragraph(layer["summary"]), paragraph(layer["affected_behavior"])])
-        for label, field in (("Risks", "risks"), ("Uncertainty", "uncertainties"),
-                             ("Reviewer questions", "questions"), ("Suggested checks", "checks")):
-            if layer[field]:
-                out.extend([f"<h3>{label}</h3>", listing(layer[field])])
-        out.append('<h3>Review dimensions</h3>')
+        # Several points can share a line, so each line keeps every point on it in rank order.
+        points = {}
+        for n, p, item in ranked:
+            if p["layer"] == lid:
+                points.setdefault((p["line"]["hunk_id"], p["line"]["side"], p["line"]["line"]), []).append((n, item))
+        numbered = {(p["field"], p["index"]): n for n, p, _ in ranked if p["layer"] == lid}
+        dims = "".join(pill(rating["attention"], f'{DIMENSION_TAGS[key]} {rating["attention"]}')
+                       for key, rating in layer["dimensions"].items())
+        # Open by default: low attention never means skip.
+        out.extend([f'<details class="layer" id="{lid}" open><summary><h2>{lid}: {text(layer["title"])}</h2>',
+                    pill(layer["attention"], layer["attention"] + " attention"), f'<span class="dims">{dims}</span></summary>',
+                    f'<div class="brief"><p><strong>{text(layer["attention_reason"])}</strong> {text(layer["summary"])}</p>'])
+        items = [(numbered.get((field, i)), field, item) for field in POINT_FIELDS for i, item in enumerate(layer[field])]
+        items += [(None, key, rating["question"]) for key, rating in layer["dimensions"].items() if rating["question"]]
+        if items:
+            out.append('<ul class="look">')
+            for n, field, item in sorted(items, key=lambda entry: entry[0] or UNRANKED):
+                lead = f'<span class="badge">{n}</span> ' if n else ""
+                tag = FIELD_TAGS.get(field) or f"Ask, {DIMENSION_TAGS[field]}"
+                out.append(f'<li>{lead}<span class="tag">{tag}</span>{text(item)}</li>')
+            out.append('</ul>')
+        else:
+            out.append('<p class="muted">Nothing flagged. Read the diff below.</p>')
+        out.extend(['<details class="more"><summary>Behavior, grouping, tests and ratings</summary>',
+                    '<h3>Affected behavior</h3>', paragraph(layer["affected_behavior"]),
+                    '<h3>Why these changes belong together</h3>', paragraph(layer["why"]), '<h3>Review dimensions</h3><dl>'])
         for key, label in DIMENSIONS.items():
             rating = layer["dimensions"][key]
-            out.extend([f'<h4>{label}: <span class="attention {level_class(rating["attention"])}">'
-                        f'{rating["attention"]}</span></h4>', paragraph(rating["reason"])])
-            if rating["question"]:
-                out.append(paragraph("Question: " + rating["question"]))
-            if rating["evidence"]:
-                out.append(evidence_list(rating["evidence"], hmap))
-        out.extend(['<h3>Evidence</h3>', evidence_list(layer["evidence"], hmap),
-                    '<h3>Tests visible in the diff</h3>', paragraph(layer["test_note"])])
-        for test in layer["tests"]:
-            out.append(paragraph(f'{test["description"]} [{test["hunk_id"]}] : not run'))
+            out.append(f'<dt>{label} {pill(rating["attention"], rating["attention"])}</dt><dd>{text(rating["reason"])}</dd>')
+        out.extend(['</dl><h3>Tests visible in the diff</h3>', paragraph(layer["test_note"])])
+        if layer["tests"]:
+            out.append(listing(f'{test["description"]}: not run' for test in layer["tests"]))
         out.append(paragraph("Suggested checks and tests: not run by this skill."))
         if layer["depends_on"]:
             out.append(paragraph("Review first: " + ", ".join(layer["depends_on"])))
-        out.extend(['<h3>Diff excerpts</h3>',
-                    paragraph("Highlighted lines are where this layer's evidence points. Review the other lines too.")])
+        out.append('</details></div>')
         cited = cited_lines(layer)
+        files = {}
         for hid in layer["hunk_ids"]:
-            hunk = hmap[hid]
-            out.extend([f'<details open id="{hid}"><summary>{text(hunk["path"])} '
-                        f'| old {hunk["old_start"]},{hunk["old_count"]} '
-                        f'| new {hunk["new_start"]},{hunk["new_count"]} | {hid}</summary>',
-                        f'<pre class="diff"><code>{excerpt(hunk, cited)}</code></pre></details>'])
-        out.append('</article>')
-    out.append('</main></div><section><h2>Changed-file inventory</h2>')
+            files.setdefault(hmap[hid]["path"], []).append(hmap[hid])
+        for path, hunks in files.items():
+            noted = any(key[0] == hunk["id"] for hunk in hunks for key in list(cited) + list(points))
+            label = "" if noted else '<span class="muted"> no notes, still review</span>'
+            out.append(f'<details class="file"{" open" if noted else ""}><summary><span class="path">{text(path)}</span>{label}'
+                       f'<a class="pr" href="{text(pr_file_link(url, path))}" rel="noreferrer" target="_blank">Open in PR</a></summary>')
+            out.extend(f'<pre class="diff" id="{hunk["id"]}"><code>{excerpt(hunk, cited, points, url)}</code></pre>' for hunk in hunks)
+            out.append('</details>')
+        if position + 1 < len(order):
+            following = order[position + 1]
+            out.append(f'<p class="next"><a href="#{following}">Next: {following} {text(layers[following]["title"])}</a></p>')
+        else:
+            out.append('<p class="next muted">Last layer. Verify base and head before approving.</p>')
+        out.append('</details>')
+    out.extend(['<details class="foot"><summary>Snapshot details and boundaries</summary><div class="meta-list">',
+                paragraph("Base SHA: " + snapshot["base_sha"]), paragraph("Head SHA: " + snapshot["head_sha"]),
+                paragraph("Old-side context SHA: " + snapshot.get("diff_base_sha", snapshot["base_sha"])),
+                paragraph("Fetched: " + snapshot["fetched_at"]), paragraph("Snapshot: " + snapshot["snapshot_id"]), '</div>',
+                paragraph(f'{len(inv["files"])} files; {len(inv["hunks"])} text hunks assigned exactly once; '
+                          f'{len(inv["manual_review"])} files require manual review; 0 text hunks excluded.'),
+                paragraph("The retrieved GitHub PR diff reconciles with the file inventory. Unsupported content remains outside text review."),
+                paragraph("This is a snapshot. Verify the current PR base and head before approving. Rerun after either changes."),
+                paragraph("GitHub received read requests. The selected agent provider processes review context under your existing account policies."),
+                paragraph("Links to the PR open its current state, which can differ from this snapshot."),
+                '<h3>Changed files</h3><ul class="files">'])
     for file in fmap.values():
-        out.extend([f'<details><summary>{text(file["filename"])} ({text(file["status"])})</summary>',
-                    paragraph(f'{file["additions"]} additions; {file["deletions"]} deletions; {len(file["hunk_ids"])} text hunks.'),
-                    f'<pre><code>{text(file["header"])}</code></pre></details>'])
-    out.append('</section></body></html>')
+        out.append(f'<li><span class="path">{text(file["filename"])}</span> ({text(file["status"])}): '
+                   f'{file["additions"]} additions, {file["deletions"]} deletions, {len(file["hunk_ids"])} text hunks</li>')
+    out.append('</ul></details></main></div></body></html>')
     # A callback performs the final network check after constructing all diff excerpts.
     state = freshness() if callable(freshness) else freshness
-    notice = f'<p class="notice {"stale" if state["status"] != "current" else ""}">{text(state["message"])}</p>'
-    return "\n".join(notice if part is notice_slot else
-                     paragraph("State checked: " + state["checked_at"]) if part is checked_slot else part
-                     for part in out)
+    notice = f'<p class="notice {"current" if state["status"] == "current" else "stale"}">{text(state["message"])}</p>'
+    checked = f'<span>checked {text(state["checked_at"])}</span>'
+    return "\n".join(notice if part is notice_slot else checked if part is checked_slot else part for part in out)
+

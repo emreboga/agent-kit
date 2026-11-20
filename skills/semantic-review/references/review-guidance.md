@@ -23,6 +23,12 @@ List only risks this PR introduces or changes. For each one, check whether the d
 Leave risks, uncertainties, questions or checks empty when there is nothing real to say. Padding hides the items that matter.
 A layer with no runtime change, such as a moved function or a comment, says so in its affected behavior.
 
+## Start here
+
+Rank the items a reviewer should read before anything else, at most five. Choose by consequence, not by layer order.
+A risk the diff doesn't handle comes before a question about style. A product decision comes before a check anyone could run.
+Point each at the line where a reviewer can confirm or refute it. Ranking an item doesn't remove it from its layer.
+
 ## Attention
 
 Attention is guidance about where a reviewer should concentrate, not a probability or a safety verdict.

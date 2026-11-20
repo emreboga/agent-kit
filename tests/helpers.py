@@ -57,7 +57,11 @@ def plan(snap):
                                  "question": "Would a reader of this file expect this change here?"}
                            for key, attention in (("design", "medium"), ("readability", "low"),
                                                   ("naming_style_docs", "not assessed"))}})
-    return {"schema_version": 2, "snapshot_id": snap["snapshot_id"],
+    # The first layer's risk is ranked first, at the line its evidence cites.
+    points = [{"layer": layers[0]["id"], "field": "risks", "index": 0,
+               "line": {key: layers[0]["evidence"][0][key] for key in ("hunk_id", "side", "line")}}] if layers else []
+    return {"schema_version": 3, "snapshot_id": snap["snapshot_id"],
             "overview": "Synthetic fixture preview. Human review of the actual PR remains required.",
             "review_order": [layer["id"] for layer in layers],
-            "manual_ack": [f["file_id"] for f in snap["inventory"]["manual_review"]], "layers": layers}
+            "manual_ack": [f["file_id"] for f in snap["inventory"]["manual_review"]],
+            "attention_points": points, "layers": layers}

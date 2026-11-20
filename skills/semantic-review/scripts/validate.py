@@ -12,6 +12,11 @@ LAYER_FIELDS = {"id", "title", "why", "attention", "attention_reason", "summary"
 DIMENSIONS = {"design": "Design and trade-offs", "readability": "Readability and complexity",
               "naming_style_docs": "Naming, style and docs"}
 DIMENSION_LEVELS = ("high", "medium", "low", "not assessed")
+# The lists an attention point can name, in the order the renderer shows them.
+POINT_FIELDS = ("risks", "uncertainties", "questions", "checks")
+MAX_POINTS = 5
+PLAN_VERSION = 3
+PLAN_FIELDS = {"schema_version", "snapshot_id", "overview", "review_order", "manual_ack", "attention_points", "layers"}
 PERCENTAGE = r"\d+(?:\.\d+)?\s*(?:%|percent\b)"
 CONFIDENCE_PERCENTAGE = re.compile(
     rf"\b{PERCENTAGE}\s*(?:confident|confidence|certain|certainty|safe|sure)\b|"
@@ -38,17 +43,40 @@ def ids(value, allowed):
     require(len(value) == len(set(value)) and set(value) <= allowed, "Duplicate or invented reference.")
 
 
+def line_in_layer(ref, layer, hunks):
+    require(ref["hunk_id"] in layer["hunk_ids"], "Evidence points outside its layer.")
+    require(ref["side"] in ("old", "new") and type(ref["line"]) is int, "Invalid evidence line reference.")
+    hunk = hunks[ref["hunk_id"]]
+    start, count = hunk[ref["side"] + "_start"], hunk[ref["side"] + "_count"]
+    require(start <= ref["line"] < start + count, "Evidence line is outside the hunk.")
+
+
 def evidence_lines(value, layer, hunks):
     require(isinstance(value, list), "Evidence must be a list.")
     for evidence in value:
         obj(evidence, {"hunk_id", "side", "line", "explanation"})
-        require(evidence["hunk_id"] in layer["hunk_ids"], "Evidence points outside its layer.")
-        require(evidence["side"] in ("old", "new") and type(evidence["line"]) is int,
-                "Invalid evidence line reference.")
-        hunk = hunks[evidence["hunk_id"]]
-        start, count = hunk[evidence["side"] + "_start"], hunk[evidence["side"] + "_count"]
-        require(start <= evidence["line"] < start + count, "Evidence line is outside the hunk.")
+        line_in_layer(evidence, layer, hunks)
         prose(evidence["explanation"])
+
+
+def attention_points(value, layers, hunks):
+    """The plan's ranked "Start here" list. Each point names a layer's own item, so its text is never copied."""
+    require(isinstance(value, list) and len(value) <= MAX_POINTS, f"Expected at most {MAX_POINTS} attention points.")
+    seen = set()
+    for point in value:
+        obj(point, {"layer", "field", "index", "line"})
+        require(isinstance(point["layer"], str) and point["layer"] in layers and point["field"] in POINT_FIELDS,
+                "Attention point names an unknown item.")
+        items = layers[point["layer"]][point["field"]]
+        require(type(point["index"]) is int and 0 <= point["index"] < len(items), "Attention point names an unknown item.")
+        key = (point["layer"], point["field"], point["index"])
+        require(key not in seen, "Attention points repeat an item.")
+        seen.add(key)
+        obj(point["line"], {"hunk_id", "side", "line"})
+        line_in_layer(point["line"], layers[point["layer"]], hunks)
+    # A guide that lists risks or questions but ranks none puts nothing at the top of the page.
+    has_items = any(layer[field] for layer in layers.values() for field in POINT_FIELDS)
+    require(bool(value) or not has_items, "Rank at least one risk, uncertainty, question or check as an attention point.")
 
 
 def dimensions(value, layer, hunks):
@@ -68,8 +96,8 @@ def dimensions(value, layer, hunks):
 
 
 def validate(plan, snapshot):
-    obj(plan, {"schema_version", "snapshot_id", "overview", "review_order", "manual_ack", "layers"})
-    require(type(plan["schema_version"]) is int and plan["schema_version"] == 2,
+    obj(plan, PLAN_FIELDS)
+    require(type(plan["schema_version"]) is int and plan["schema_version"] == PLAN_VERSION,
             "Unsupported plan version.")
     require(plan["snapshot_id"] == snapshot["snapshot_id"], "Plan belongs to a different snapshot.")
     prose(plan["overview"])
@@ -90,7 +118,7 @@ def validate(plan, snapshot):
             prose(layer[key])
         require(layer["attention"] in ("high", "medium", "low"), "Invalid attention level.")
         # Empty is allowed. Requiring an item made agents invent risks for layers that change no behavior.
-        for key in ("risks", "uncertainties", "questions", "checks"):
+        for key in POINT_FIELDS:
             strings(layer[key])
         ids(layer["hunk_ids"], set(hunks))
         require(bool(layer["hunk_ids"]), "A layer must contain a text hunk.")
@@ -114,4 +142,5 @@ def validate(plan, snapshot):
         ids(layer["depends_on"], set(layer_ids))
         require(all(positions[dep] < positions[layer["id"]] for dep in layer["depends_on"]),
                 "Review order violates a dependency or contains a cycle.")
+    attention_points(plan["attention_points"], {layer["id"]: layer for layer in plan["layers"]}, hunks)
     return plan

@@ -11,6 +11,7 @@ from unittest.mock import patch
 from helpers import ROOT, fixture, plan, snapshot
 from inventory import ReviewError, digest
 import review
+from validate import PLAN_FIELDS, PLAN_VERSION
 
 
 FAKE_GH = r'''
@@ -125,6 +126,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         run = Path(json.loads(result.stdout)["run_directory"])
         snap = json.loads((run / "snapshot.json").read_text())
+        # The template an agent starts from has the current version and every top-level field.
+        template = json.loads((run / "plan.json").read_text())
+        self.assertEqual((set(template), template["schema_version"]), (PLAN_FIELDS, PLAN_VERSION))
         review.write_json(run, "plan.json", plan(snap))
         return run
 

@@ -8,5 +8,7 @@ Snapshot checks verify every changed file's identity and mode. Contradictory bin
 Malformed GitHub tree responses block generation with a message instead of a Python traceback.
 Plan version 2 rates each layer on design, readability and naming, with a cited line or `not assessed`. Version 1 plans are rejected.
 Diff excerpts number every line and highlight cited lines with their explanation. Evidence links jump to the cited line.
+Plan version 3 adds `attention_points`, a ranked list the report shows first as "Start here". Version 2 plans are rejected.
+The report gains a layer rail, collapsible layers, light and dark themes and links from files and cited lines to the PR.
 Risks, uncertainties, questions, checks and dimension questions may be empty. The guidance asks the agent to answer from code what it can, check claims about code outside the diff and reread the plan before validating.
 Wider rollout and releases remain gated on human review, live cross-agent checks and the reviewer pilot.

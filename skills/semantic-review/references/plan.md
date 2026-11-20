@@ -1,4 +1,4 @@
-# Plan contract, version 2
+# Plan contract, version 3
 
 The machine-readable shape is [plan.schema.json](plan.schema.json).
 `scripts/validate.py` also checks relationships that JSON Schema cannot express.
@@ -9,11 +9,17 @@ Replace it with this structure. Use actual snapshot IDs and hunk IDs.
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "snapshot_id": "copy from snapshot.json",
   "overview": "Explain the changed behavior and the review boundaries.",
   "review_order": ["L1"],
   "manual_ack": [],
+  "attention_points": [{
+    "layer": "L1",
+    "field": "risks",
+    "index": 0,
+    "line": { "hunk_id": "copy the same hunk ID", "side": "new", "line": 12 }
+  }],
   "layers": [{
     "id": "L1",
     "title": "Retry budget enforcement",
@@ -86,6 +92,11 @@ Every other guidance field requires text. For uncertainty, describe a specific c
 Factual percentages, such as alert thresholds and Git similarity values, are allowed.
 Do not give numerical confidence scores or imply that code is safe.
 The validator rejects common confidence-percentage wording. It cannot determine the meaning of every sentence; human review remains required.
+
+`attention_points` ranks at most five layer items, most important first. The report numbers them under "Start here".
+Each names a layer, a list (`risks`, `uncertainties`, `questions` or `checks`) and an index into that list.
+Its `line` must exist in a hunk of that layer, like evidence, but has no explanation: the item's own text is shown.
+An item can be ranked once. A plan whose layers list any such item must rank at least one.
 
 `manual_ack` must contain exactly the file IDs from `inventory.manual_review`.
 The renderer always shows the inventory's reasons, even when the plan only acknowledges those IDs.

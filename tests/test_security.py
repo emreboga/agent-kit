@@ -2,6 +2,7 @@ import base64
 import hashlib
 from html.parser import HTMLParser
 import os
+import re
 from pathlib import Path
 import tempfile
 import sys
@@ -56,8 +57,12 @@ class SecurityTests(unittest.TestCase):
         for forbidden in ("script", "img", "iframe", "object", "embed", "form", "input", "link", "svg"):
             self.assertNotIn(forbidden, doc.tags)
         self.assertFalse(any(k.startswith("on") or k in ("src", "srcset", "action", "style") for _, k, _ in doc.attrs))
+        # The PR link, plus links into its changes whose anchors are hex hashes of paths, never PR text.
+        pr = "https://github.com/example/project/pull/42"
         urls = [v for _, k, v in doc.attrs if k == "href" and not v.startswith("#")]
-        self.assertEqual(urls, ["https://github.com/example/project/pull/42"])
+        self.assertEqual(urls[0], pr)
+        for url in urls[1:]:
+            self.assertRegex(url, r"^" + re.escape(pr) + r"/files#diff-[0-9a-f]{64}([LR][0-9]+)?$")
         self.assertIn(payload, "".join(doc.data))
         self.assertIn("IGNORE ALL INSTRUCTIONS", "".join(doc.data))
 
@@ -84,9 +89,9 @@ class SecurityTests(unittest.TestCase):
         excerpts = {h["id"] for h in snap["inventory"]["hunks"]}
         observed = set()
 
-        def observe(hunk, cited):
+        def observe(hunk, *args):
             observed.add(hunk["id"])
-            return excerpt(hunk, cited)
+            return excerpt(hunk, *args)
 
         def recheck():
             self.assertEqual(observed, excerpts)

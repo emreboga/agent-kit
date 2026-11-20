@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:semantic-review:plan:2",
+  "$id": "urn:semantic-review:plan:3",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -9,11 +9,12 @@
     "overview",
     "review_order",
     "manual_ack",
+    "attention_points",
     "layers"
   ],
   "properties": {
     "schema_version": {
-      "const": 2,
+      "const": 3,
       "type": "integer"
     },
     "snapshot_id": {
@@ -41,6 +42,41 @@
       },
       "minItems": 0,
       "uniqueItems": true
+    },
+    "attention_points": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "layer",
+          "field",
+          "index",
+          "line"
+        ],
+        "properties": {
+          "layer": {
+            "type": "string",
+            "pattern": "^L[1-9][0-9]*$"
+          },
+          "field": {
+            "enum": [
+              "risks",
+              "uncertainties",
+              "questions",
+              "checks"
+            ]
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "line": {
+            "$ref": "#/$defs/line"
+          }
+        }
+      }
     },
     "layers": {
       "type": "array",
@@ -211,6 +247,31 @@
     }
   },
   "$defs": {
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hunk_id",
+        "side",
+        "line"
+      ],
+      "properties": {
+        "hunk_id": {
+          "type": "string",
+          "pattern": "^H[0-9a-f]{24}$"
+        },
+        "side": {
+          "enum": [
+            "old",
+            "new"
+          ]
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "evidence": {
       "type": "object",
       "additionalProperties": false,

@@ -61,7 +61,7 @@ class ValidationTests(unittest.TestCase):
             validate(self.plan, self.snap)
 
     def test_bound_to_snapshot_and_strict_fields(self):
-        for key, value in [("snapshot_id", "0" * 64), ("schema_version", True), ("schema_version", 1),
+        for key, value in [("snapshot_id", "0" * 64), ("schema_version", True), ("schema_version", 2),
                            ("extra", "invented")]:
             invalid = copy.deepcopy(self.plan)
             invalid[key] = value
@@ -117,10 +117,39 @@ class ValidationTests(unittest.TestCase):
             layer[key] = []
         for rating in layer["dimensions"].values():
             rating["question"] = ""
+        # The fixture ranks this layer's risk, so the point moves to the next layer's.
+        self.plan["attention_points"][0].update(layer="L2", line={
+            key: self.plan["layers"][1]["evidence"][0][key] for key in ("hunk_id", "side", "line")})
         validate(self.plan, self.snap)
         layer["risks"] = [" "]
         with self.assertRaises(ReviewError):
             validate(self.plan, self.snap)
+
+    def test_attention_points(self):
+        point = self.plan["attention_points"][0]
+        other_hunk = self.plan["layers"][1]["hunk_ids"][0]
+        for change in ({"layer": "L99"}, {"field": "evidence"}, {"index": 1}, {"index": -1}, {"index": True},
+                       {"line": dict(point["line"], hunk_id=other_hunk)}, {"line": dict(point["line"], line=999)},
+                       {"line": dict(point["line"], explanation="extra")}, {"text": "copied"}, {"layer": ["L1"]},
+                       {"field": ["risks"]}):
+            invalid = copy.deepcopy(self.plan)
+            invalid["attention_points"][0].update(change)
+            with self.subTest(change=change), self.assertRaises(ReviewError):
+                validate(invalid, self.snap)
+        repeated = copy.deepcopy(self.plan)
+        repeated["attention_points"].append(copy.deepcopy(point))
+        too_many = copy.deepcopy(self.plan)
+        too_many["attention_points"] = [dict(point, layer=layer["id"], line={
+            key: layer["evidence"][0][key] for key in ("hunk_id", "side", "line")}) for layer in self.plan["layers"]] * 2
+        unranked = copy.deepcopy(self.plan)
+        unranked["attention_points"] = []
+        for value in (repeated, too_many, unranked):
+            with self.subTest(points=len(value["attention_points"])), self.assertRaises(ReviewError):
+                validate(value, self.snap)
+        for layer in unranked["layers"]:
+            for key in ("risks", "uncertainties", "questions", "checks"):
+                layer[key] = []
+        validate(unranked, self.snap)
 
     def test_dimensions_are_exact(self):
         for change in ("drop", "extra", "field"):

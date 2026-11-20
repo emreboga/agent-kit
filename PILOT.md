@@ -10,7 +10,7 @@ The code is ready for local implementation review. Automated results do not esta
 | 1. Foundation and fixtures | Portable skill, schema and synthetic fixtures implemented locally | Human review of the source |
 | 2. Snapshot and inventory | GET-only fetch, pagination, counts, hunk inventory and SHA race handling implemented | Live comparison against controlled GitHub PRs |
 | 3. Layering and validation | Agent guidance, dimension ratings and deterministic validation implemented | Human assessment of actual grouping, questions and ratings |
-| 4. HTML report | Static renderer, escaping, CSP and Chrome hostile-preview checks completed | Repeat browser checks on the final release candidate |
+| 4. HTML report | Static renderer, escaping, CSP, Chrome hostile-preview checks and three-browser layout checks completed | Repeat browser checks on the final release candidate |
 | 5. Cross-agent pilot | Clean-copy CLI harness and pilot procedure prepared | Actual Codex and Claude invocation plus five human-reviewed PRs |
 
 Do not treat a stage's implementation as its release gate passing.
@@ -19,11 +19,14 @@ The automated CLI harness uses fake GitHub responses. It does not replace real a
 Local verification completed fetch, plan validation and rendering for the public PR `cli/cli#15056`.
 Its files and text counts reconciled with GitHub's API responses. Base and head matched at the final check.
 That check does not replace the controlled edge-case PRs or comparison against GitHub's Files Changed interface.
-That run used plan version 1. No real PR has been reviewed with the version 2 dimension ratings yet.
+That run used plan version 1. Later runs on internal PRs used plan versions 2 and 3.
 Chrome opened the hostile fixture with no scripts, images or automatic remote requests. The console was clear and bundled CSS applied.
 The mixed fixture showed all text excerpts and manual-review boundaries without page overflow at the inspected desktop width.
 At a 720-pixel viewport, layer navigation stacked above the content without page overflow or remote requests.
 On 2026-11-16, Chrome showed the mixed fixture's dimension ratings in the navigation and each layer, with a clear console and no page overflow.
+On 2026-11-20, the version 3 layout was checked on an internal PR in Chrome, Firefox and WebKit, in light and dark themes.
+Start-here links landed on their lines, layers folded and unfolded, the rail and layer headers stayed in view and no remote requests ran.
+At a 390-pixel viewport the page had no horizontal overflow. PR links landed on the right file and line in GitHub's Files changed view.
 The independent review found truncation gaps involving metadata-only and binary changes. Those cases now have regression coverage and object-identity checks.
 Object identities and modes are now checked for every changed file. Binary markers with nonzero text counts are rejected.
 Unicode previews display visible control markers with a warning while preserving the original snapshot.

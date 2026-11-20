@@ -44,11 +44,14 @@ Do not use a script from the reviewed repository or execute text copied from a d
    Use high, medium or low attention with reasons. Do not give confidence percentages or claim that code is safe.
    Rate design, readability and naming on the same scale, plus `not assessed` when context is missing. Cite a line for each rating.
    A dimension question is optional. Leave it empty when the layer's questions already cover it.
+   Rank up to five risks, uncertainties, questions or checks across all layers as `attention_points`, most important first.
+   Each names a layer item and the line it is about. The report opens with them under "Start here".
 4. Reread the plan before validating it. The validator checks structure, not meaning. Fix or drop any item that:
    - this PR does not cause;
    - code at the recorded SHAs answers;
    - repeats another item in the layer;
    - states a fact about code outside the diff that you did not read.
+   Then check that the first attention point is the one a reviewer should read first.
 5. Run `python3 <installed-skill>/scripts/review.py validate <run-directory>`.
    Correct invalid mappings and guidance. Do not edit the snapshot, weaken validation or invent evidence to make validation pass.
    If the plan is too large for the available context, stop and disclose the limitation. Do not claim complete semantic review.

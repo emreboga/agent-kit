@@ -20,7 +20,7 @@ import tempfile
 from inventory import ReviewError, digest, file_metadata, inventory, require
 from github_objects import attach_identities
 from render import render
-from validate import validate
+from validate import PLAN_VERSION, validate
 
 
 MAX_BYTES = 64 * 1024 * 1024
@@ -253,8 +253,8 @@ def fetch(args):
     snapshot["snapshot_id"] = digest(snapshot)
     run = create_run(args.output_root, root)
     write_json(run, "snapshot.json", snapshot)
-    write_json(run, "plan.json", {"schema_version": 2, "snapshot_id": snapshot["snapshot_id"],
-                                 "overview": "", "review_order": [], "manual_ack": [], "layers": []})
+    write_json(run, "plan.json", {"schema_version": PLAN_VERSION, "snapshot_id": snapshot["snapshot_id"], "overview": "",
+                                 "review_order": [], "manual_ack": [], "attention_points": [], "layers": []})
     print(json.dumps({"run_directory": str(run), "snapshot_id": snapshot["snapshot_id"],
                       "coverage": inv["coverage"]}))
     return 0
