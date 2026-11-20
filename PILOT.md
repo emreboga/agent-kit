@@ -1,6 +1,6 @@
 # Pilot and release gates
 
-Status: unreleased. The source lives in the private `emreboga/skills` repository. Human approval is required before a release tag or any shared copy.
+Status: unreleased. The source lives in the private `emreboga/agent-kit` repository. Human approval is required before a release tag or any shared copy.
 The code is ready for local implementation review. Automated results do not establish semantic usefulness or cross-agent behavior.
 
 ## Stage record
