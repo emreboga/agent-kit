@@ -1,4 +1,4 @@
-# Plan contract, version 3
+# Plan contract, version 4
 
 The machine-readable shape is [plan.schema.json](plan.schema.json).
 `scripts/validate.py` also checks relationships that JSON Schema cannot express.
@@ -9,7 +9,7 @@ Replace it with this structure. Use actual snapshot IDs and hunk IDs.
 
 ```json
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "snapshot_id": "copy from snapshot.json",
   "overview": "Explain the changed behavior and the review boundaries.",
   "review_order": ["L1"],
@@ -43,8 +43,8 @@ Replace it with this structure. Use actual snapshot IDs and hunk IDs.
     "test_note": "No tests are visible in this layer's diff; suggested checks are not run.",
     "depends_on": [],
     "dimensions": {
-      "design": {
-        "attention": "high",
+      "trade_offs": {
+        "verdict": "questionable",
         "reason": "The budget moves from each client into the shared loop, so callers can no longer set their own.",
         "evidence": [{
           "hunk_id": "copy the same hunk ID",
@@ -55,7 +55,7 @@ Replace it with this structure. Use actual snapshot IDs and hunk IDs.
         "question": "Should callers with tighter deadlines be able to override the budget?"
       },
       "readability": {
-        "attention": "low",
+        "verdict": "clear",
         "reason": "The exit condition is one comparison next to the counter it reads.",
         "evidence": [{
           "hunk_id": "copy the same hunk ID",
@@ -63,13 +63,13 @@ Replace it with this structure. Use actual snapshot IDs and hunk IDs.
           "line": 12,
           "explanation": "The comparison and the counter share a line."
         }],
-        "question": "Is the counter's starting value clear without reading the caller?"
+        "question": ""
       },
-      "naming_style_docs": {
-        "attention": "not assessed",
-        "reason": "No other retry settings were found at the recorded commits to compare naming against.",
+      "docs": {
+        "verdict": "not checked",
+        "reason": "No other retry settings were found at the recorded commits to compare their comments against.",
         "evidence": [],
-        "question": "Does max_attempts match how other settings in this service are named?"
+        "question": ""
       }
     }
   }]
@@ -81,11 +81,12 @@ Evidence must reference a hunk assigned to that layer. Paths and excerpts are de
 Use the old side for removed lines. An empty side has no valid evidence lines.
 `tests` items have exactly `hunk_id`, `description` and `status`. Status must be `not run`.
 List relevant tests visible in the diff. Describe missing coverage and suggested checks in `test_note` and `checks`.
-`dimensions` has exactly three entries: `design`, `readability` and `naming_style_docs`.
-Each has exactly `attention`, `reason`, `evidence` and `question`.
-Attention is `high`, `medium`, `low` or `not assessed`.
-A rated dimension needs at least one evidence line, checked like layer evidence.
-A `not assessed` dimension has an empty evidence list and a reason naming the missing context.
+`dimensions` has exactly three entries: `trade_offs`, `readability` and `docs`.
+Each has exactly `verdict`, `reason`, `evidence` and `question`.
+`trade_offs` takes `justified`, `questionable` or `costly`. `readability` takes `clear`, `dense` or `tangled`.
+`docs` takes `complete`, `gaps` or `stale`. Any of them can be `not checked`.
+A verdict needs at least one evidence line, checked like layer evidence.
+A `not checked` dimension has an empty evidence list and a reason naming the missing context.
 A dimension `question` may be an empty string. Leave it empty when the layer's own questions cover it.
 `risks`, `uncertainties`, `questions` and `checks` may be empty lists. Leave them empty rather than pad them.
 Every other guidance field requires text. For uncertainty, describe a specific context gap or explain what the available evidence resolves.

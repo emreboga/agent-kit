@@ -3,7 +3,7 @@ import unittest
 
 from helpers import plan, snapshot
 from inventory import ReviewError, inventory
-from validate import validate
+from validate import VERDICTS, validate
 
 
 class ValidationTests(unittest.TestCase):
@@ -61,7 +61,7 @@ class ValidationTests(unittest.TestCase):
             validate(self.plan, self.snap)
 
     def test_bound_to_snapshot_and_strict_fields(self):
-        for key, value in [("snapshot_id", "0" * 64), ("schema_version", True), ("schema_version", 2),
+        for key, value in [("snapshot_id", "0" * 64), ("schema_version", True), ("schema_version", 3),
                            ("extra", "invented")]:
             invalid = copy.deepcopy(self.plan)
             invalid[key] = value
@@ -93,21 +93,25 @@ class ValidationTests(unittest.TestCase):
         layer["tests"] = [{"hunk_id": layer["hunk_ids"][0], "description": values[2], "status": "not run"}]
         validate(self.plan, self.snap)
 
-    def test_dimension_levels_and_evidence(self):
-        rating = self.plan["layers"][0]["dimensions"]["design"]
-        for attention in ("high", "medium", "low"):
-            rating["attention"] = attention
+    def test_dimension_verdicts_and_evidence(self):
+        dims = self.plan["layers"][0]["dimensions"]
+        evidence = dims["trade_offs"]["evidence"]
+        for key, verdicts in VERDICTS.items():
+            for verdict in verdicts:
+                dims[key].update(verdict=verdict, evidence=evidence)
+                validate(self.plan, self.snap)
+            dims[key].update(verdict="not checked", evidence=[])
             validate(self.plan, self.snap)
-        unassessed = copy.deepcopy(self.plan)
-        unassessed["layers"][0]["dimensions"]["design"].update(attention="not assessed", evidence=[])
-        validate(unassessed, self.snap)
+        dims["trade_offs"].update(verdict="questionable", evidence=evidence)
         other_hunk = self.plan["layers"][1]["hunk_ids"][0]
-        for change in ({"attention": "safe"}, {"attention": "not assessed"}, {"evidence": []},
-                       {"reason": " "}, {"question": " "}, {"question": None}, {"reason": "99% confident"},
-                       {"evidence": [dict(rating["evidence"][0], line=999)]},
-                       {"evidence": [dict(rating["evidence"][0], hunk_id=other_hunk)]}):
+        # Another dimension's verdict, an attention level and the old field are all refused.
+        for change in ({"verdict": "clear"}, {"verdict": "high"}, {"verdict": ["justified"]}, {"verdict": "not checked"},
+                       {"evidence": []}, {"reason": " "}, {"question": " "}, {"question": None},
+                       {"reason": "99% confident"}, {"attention": "low"},
+                       {"evidence": [dict(evidence[0], line=999)]},
+                       {"evidence": [dict(evidence[0], hunk_id=other_hunk)]}):
             invalid = copy.deepcopy(self.plan)
-            invalid["layers"][0]["dimensions"]["design"].update(change)
+            invalid["layers"][0]["dimensions"]["trade_offs"].update(change)
             with self.subTest(change=change), self.assertRaises(ReviewError):
                 validate(invalid, self.snap)
 
@@ -158,9 +162,9 @@ class ValidationTests(unittest.TestCase):
             if change == "drop":
                 del dims["readability"]
             elif change == "extra":
-                dims["security"] = copy.deepcopy(dims["design"])
+                dims["security"] = copy.deepcopy(dims["trade_offs"])
             else:
-                dims["design"]["score"] = 3
+                dims["trade_offs"]["score"] = 3
             with self.subTest(change=change), self.assertRaises(ReviewError):
                 validate(invalid, self.snap)
 

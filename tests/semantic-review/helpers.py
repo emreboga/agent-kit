@@ -50,18 +50,18 @@ def plan(snap):
                            "line": hunk[side + "_start"], "explanation": "The cited line is visible in the recorded diff."}],
                        "tests": [], "test_note": "Suggested checks are not run. Inspect test coverage manually.",
                        "depends_on": [], "dimensions": {
-                           key: {"attention": attention, "reason": "The fixture supplies no codebase conventions to compare against."
-                                 if attention == "not assessed" else "The cited line is the only visible change in this hunk.",
-                                 "evidence": [] if attention == "not assessed" else [
+                           key: {"verdict": verdict, "reason": "The fixture supplies no codebase conventions to compare against."
+                                 if verdict == "not checked" else "The cited line is the only visible change in this hunk.",
+                                 "evidence": [] if verdict == "not checked" else [
                                      {"hunk_id": hunk["id"], "side": side, "line": hunk[side + "_start"],
                                       "explanation": "The cited line is visible in the recorded diff."}],
                                  "question": "Would a reader of this file expect this change here?"}
-                           for key, attention in (("design", "medium"), ("readability", "low"),
-                                                  ("naming_style_docs", "not assessed"))}})
+                           for key, verdict in (("trade_offs", "questionable"), ("readability", "clear"),
+                                                ("docs", "not checked"))}})
     # The first layer's risk is ranked first, at the line its evidence cites.
     points = [{"layer": layers[0]["id"], "field": "risks", "index": 0,
                "line": {key: layers[0]["evidence"][0][key] for key in ("hunk_id", "side", "line")}}] if layers else []
-    return {"schema_version": 3, "snapshot_id": snap["snapshot_id"],
+    return {"schema_version": 4, "snapshot_id": snap["snapshot_id"],
             "overview": "Synthetic fixture preview. Human review of the actual PR remains required.",
             "review_order": [layer["id"] for layer in layers],
             "manual_ack": [f["file_id"] for f in snap["inventory"]["manual_review"]],

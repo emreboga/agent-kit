@@ -6,11 +6,15 @@ from html import escape
 from pathlib import Path
 import unicodedata
 
-from validate import DIMENSIONS, POINT_FIELDS
+from validate import DIMENSIONS, NOT_CHECKED, POINT_FIELDS, VERDICTS
 
 
-# Short names for the pills and note tags. The validator's DIMENSIONS holds the full labels.
-DIMENSION_TAGS = {"design": "Design", "readability": "Readability", "naming_style_docs": "Naming"}
+# What each dimension judges, shown when the reader hovers its verdict.
+DIMENSION_HINTS = {"trade_offs": "What the change gains and what it gives up",
+                   "readability": "How easily people and coding agents can understand and safely change the code",
+                   "docs": "Whether code comments and public docs match the change"}
+# A verdict's position in VERDICTS sets its style and icon: no concern, a point to weigh, a concern.
+VERDICT_STYLES = (("good", "\u2713"), ("minor", "!"), ("major", "\u2715"))
 FIELD_TAGS = {"risks": "Risk", "uncertainties": "Open", "questions": "Ask", "checks": "Check, not run"}
 # Sorts unranked items after every ranked one.
 UNRANKED = 99
@@ -54,13 +58,19 @@ def listing(values):
     return "<ul>" + "".join(f"<li>{text(v)}</li>" for v in values) + "</ul>"
 
 
-def level_class(attention):
-    # Validated levels only. "not assessed" contains a space, which a class name cannot.
-    return attention.replace(" ", "-")
-
-
 def pill(attention, label):
-    return f'<span class="pill {level_class(attention)}">{text(label)}</span>'
+    # A validated layer attention (high, medium or low), so it is safe as a class name.
+    return f'<span class="pill {attention}">{text(label)}</span>'
+
+
+def verdict_pill(key, rating, labelled=True):
+    """A dimension's verdict with its icon. Hovering shows what the dimension judges and the agent's reason."""
+    verdict = rating["verdict"]
+    style, icon = ("unchecked", "\u2013") if verdict == NOT_CHECKED else VERDICT_STYLES[VERDICTS[key].index(verdict)]
+    label = f'{DIMENSIONS[key]}: {verdict.capitalize()}' if labelled else verdict.capitalize()
+    hint = f'{DIMENSION_HINTS[key]}. {rating["reason"]}'
+    return (f'<span class="verdict {style}" title="{text(hint)}"><span class="icon" aria-hidden="true">{icon}</span> '
+            f'{text(label)}</span>')
 
 
 def line_anchor(hunk_id, side, line):
@@ -85,7 +95,7 @@ def cited_lines(layer):
     for key, rating in layer["dimensions"].items():
         for evidence in rating["evidence"]:
             cited.setdefault((evidence["hunk_id"], evidence["side"], evidence["line"]), []).append(
-                (DIMENSION_TAGS[key], evidence["explanation"]))
+                (DIMENSIONS[key], evidence["explanation"]))
     return cited
 
 
@@ -180,7 +190,7 @@ def render(snapshot, plan, freshness):
         layer = layers[lid]
         flagged = sum(len(layer[field]) for field in POINT_FIELDS)
         out.append(f'<li><a href="#{lid}"><span class="dot {layer["attention"]}"></span><b>{lid}</b> {text(layer["title"])}'
-                   f'<small>{layer["attention"]} · {len(layer["hunk_ids"])} hunks · {flagged} flagged</small></a></li>')
+                   f'<small>{layer["attention"]} focus · {len(layer["hunk_ids"])} hunks · {flagged} flagged</small></a></li>')
     if order:
         out.append(f'</ol><p class="muted">Ask the terminal agent: “Walk me through {order[0]}.”</p></nav><main>')
     else:
@@ -203,11 +213,10 @@ def render(snapshot, plan, freshness):
             if p["layer"] == lid:
                 points.setdefault((p["line"]["hunk_id"], p["line"]["side"], p["line"]["line"]), []).append((n, item))
         numbered = {(p["field"], p["index"]): n for n, p, _ in ranked if p["layer"] == lid}
-        dims = "".join(pill(rating["attention"], f'{DIMENSION_TAGS[key]} {rating["attention"]}')
-                       for key, rating in layer["dimensions"].items())
+        dims = "".join(verdict_pill(key, layer["dimensions"][key]) for key in DIMENSIONS)
         # Open by default: low attention never means skip.
         out.extend([f'<details class="layer" id="{lid}" open><summary><h2>{lid}: {text(layer["title"])}</h2>',
-                    pill(layer["attention"], layer["attention"] + " attention"), f'<span class="dims">{dims}</span></summary>',
+                    pill(layer["attention"], "Focus: " + layer["attention"]), f'<span class="dims">{dims}</span></summary>',
                     f'<div class="brief"><p><strong>{text(layer["attention_reason"])}</strong> {text(layer["summary"])}</p>'])
         items = [(numbered.get((field, i)), field, item) for field in POINT_FIELDS for i, item in enumerate(layer[field])]
         items += [(None, key, rating["question"]) for key, rating in layer["dimensions"].items() if rating["question"]]
@@ -215,7 +224,7 @@ def render(snapshot, plan, freshness):
             out.append('<ul class="look">')
             for n, field, item in sorted(items, key=lambda entry: entry[0] or UNRANKED):
                 lead = f'<span class="badge">{n}</span> ' if n else ""
-                tag = FIELD_TAGS.get(field) or f"Ask, {DIMENSION_TAGS[field]}"
+                tag = FIELD_TAGS.get(field) or f"Ask, {DIMENSIONS[field]}"
                 out.append(f'<li>{lead}<span class="tag">{tag}</span>{text(item)}</li>')
             out.append('</ul>')
         else:
@@ -225,7 +234,8 @@ def render(snapshot, plan, freshness):
                     '<h3>Why these changes belong together</h3>', paragraph(layer["why"]), '<h3>Review dimensions</h3><dl>'])
         for key, label in DIMENSIONS.items():
             rating = layer["dimensions"][key]
-            out.append(f'<dt>{label} {pill(rating["attention"], rating["attention"])}</dt><dd>{text(rating["reason"])}</dd>')
+            out.append(f'<dt>{label} {verdict_pill(key, rating, labelled=False)}</dt>'
+                       f'<dd><span class="muted">{DIMENSION_HINTS[key]}.</span> {text(rating["reason"])}</dd>')
         out.extend(['</dl><h3>Tests visible in the diff</h3>', paragraph(layer["test_note"])])
         if layer["tests"]:
             out.append(listing(f'{test["description"]}: not run' for test in layer["tests"]))

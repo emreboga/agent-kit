@@ -32,8 +32,14 @@ Rendering checks GitHub again and writes `report.html`. Ask about a layer by ID,
 
 ## Reading the report
 
-Each layer has an attention level (high, medium or low) with a reason. It also rates design and trade-offs, readability and complexity, then naming, style and docs.
-Ratings use the same scale plus `not assessed` when the agent lacked context. They say where to look, not how good the code is. Low never means skip.
+Each layer has a focus level (high, medium or low) with a reason: how much of your time it needs. Low never means skip.
+Each layer also gets a verdict on three dimensions, with the line that prompted it:
+
+- Trade-offs: what the change gains and gives up. Justified, questionable or costly.
+- Readability: how easily people and coding agents can understand and safely change it. Clear, dense or tangled.
+- Docs: whether code comments and public docs match the change. Complete, gaps or stale.
+
+`Not checked` means the agent lacked the context to judge. Hover a verdict for its reason.
 
 The report opens with "Start here": up to five items the agent ranked across all layers, each linking to its line. A rail lists the layers in review order. Each layer folds.
 Each layer's diff highlights the lines its evidence cites, with the explanation under each one. Ranked lines carry their number. The other lines still need review.

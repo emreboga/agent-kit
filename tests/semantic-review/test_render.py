@@ -35,7 +35,7 @@ class DiffExcerptTests(unittest.TestCase):
         layer["evidence"] = [{"hunk_id": hunk["id"], "side": side, "line": line, "explanation": note}
                              for side, line, note in lines]
         for rating in layer["dimensions"].values():
-            rating["evidence"] = layer["evidence"][:1] if rating["attention"] != "not assessed" else []
+            rating["evidence"] = layer["evidence"][:1] if rating["verdict"] != "not checked" else []
         return hunk["id"]
 
     def test_cited_line_is_highlighted_with_its_note(self):
@@ -65,14 +65,14 @@ class DiffExcerptTests(unittest.TestCase):
         html = self.html()
         self.assertIn(f'<span id="{hid}-old-2"></span><span id="{hid}-new-2"></span>'
                       '<span class="row context cited"><span class="gut"></span><span class="ln">2</span>'
-                      '<span class="ln">2</span> timeout = 10</span><span class="row note"><span class="tag">Design · Readability</span>'
+                      '<span class="ln">2</span> timeout = 10</span><span class="row note"><span class="tag">Trade-offs · Readability</span>'
                       'Old side note.</span><span class="row note">New side note.', html)
 
     def test_no_newline_marker_is_not_counted_as_a_line(self):
         hid = self.cite("config-link", ("new", 1, "The link target."))
         self.assertRegex(self.html(), re.escape(
             f'<span id="{hid}-new-1"></span><span class="row add cited"><span class="gut"></span><span class="ln"></span>'
-            '<span class="ln">1</span>+../config</span><span class="row note"><span class="tag">Design · Readability</span>The link target.')
+            '<span class="ln">1</span>+../config</span><span class="row note"><span class="tag">Trade-offs · Readability</span>The link target.')
             + r'.*?' + re.escape('<span class="row marker">\\ No newline at end of file</span>'))
 
     def test_every_internal_link_has_a_target_and_ids_are_unique(self):
@@ -89,9 +89,9 @@ class DiffExcerptTests(unittest.TestCase):
                 self.assertEqual((evidence["hunk_id"], evidence["line"], evidence["explanation"]),
                                  (self.evidence["hunk_id"], self.evidence["line"], explanation))
         segment = self.html().split(f'<span id="{self.anchor}"></span>', 1)[1].split("</code>", 1)[0]
-        # The design and readability ratings cite the line with the same text, so their tags join one note.
+        # The trade-offs and readability verdicts cite the line with the same text, so their tags join one note.
         self.assertEqual(segment.count(explanation), 1)
-        self.assertIn(f'<span class="tag">Design · Readability</span>{explanation}', segment)
+        self.assertIn(f'<span class="tag">Trade-offs · Readability</span>{explanation}', segment)
 
     def test_empty_lists_and_dimension_questions_are_left_out(self):
         self.layer["risks"] = []
@@ -182,6 +182,23 @@ class LayoutTests(unittest.TestCase):
         html = self.html()
         self.assertIn(f'<details class="file"><summary><span class="path">{path}</span>'
                       '<span class="muted"> no notes, still review</span>', html)
+
+    def test_dimensions_show_verdicts_and_layers_show_focus(self):
+        layer = self.plan["layers"][0]
+        layer["dimensions"]["docs"].update(verdict="stale", evidence=layer["evidence"][:1], reason="The comment says 5.")
+        summary = self.html().split(f'<details class="layer" id="{layer["id"]}" open><summary>', 1)[1].split("</summary>", 1)[0]
+        self.assertIn('<span class="pill medium">Focus: medium</span>', summary)
+        self.assertIn('<span class="verdict minor" title="What the change gains and what it gives up. '
+                      f'{layer["dimensions"]["trade_offs"]["reason"]}"><span class="icon" aria-hidden="true">!</span> '
+                      'Trade-offs: Questionable</span>', summary)
+        self.assertIn('<span class="icon" aria-hidden="true">\u2713</span> Readability: Clear</span>', summary)
+        self.assertIn('<span class="verdict major" title="Whether code comments and public docs match the change. '
+                      'The comment says 5."><span class="icon" aria-hidden="true">\u2715</span> Docs: Stale</span>', summary)
+
+    def test_an_unchecked_dimension_says_so(self):
+        summary = self.html().split("<summary>", 2)[1]
+        self.assertIn('<span class="verdict unchecked"', summary)
+        self.assertIn('<span class="icon" aria-hidden="true">\u2013</span> Docs: Not checked</span>', summary)
 
     def test_manual_review_is_a_warning(self):
         self.assertTrue(self.snap["inventory"]["manual_review"])

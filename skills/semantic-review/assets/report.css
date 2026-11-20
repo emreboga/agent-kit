@@ -30,7 +30,11 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .path { font-family: ui-monospace, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
 .pill { display: inline-block; font-size: .78rem; font-weight: 600; line-height: 1.5; padding: 0 .5rem;
   border: 1px solid currentColor; border-radius: 1rem; white-space: nowrap; }
-.high { color: var(--high); } .medium { color: var(--medium); } .low { color: var(--low); } .not-assessed { color: var(--na); }
+.high { color: var(--high); } .medium { color: var(--medium); } .low { color: var(--low); }
+.verdict { display: inline-flex; gap: .25rem; align-items: center; padding: 0 .5rem; border-radius: 1rem; cursor: help;
+  font-size: .78rem; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.verdict.good { color: var(--ok); background: var(--add); } .verdict.minor { color: var(--warn); background: var(--cite); }
+.verdict.major { color: var(--high); background: var(--del); } .verdict.unchecked { color: var(--na); background: var(--panel2); }
 .dot { display: inline-block; width: .6rem; height: .6rem; margin-right: .35rem; border-radius: 50%; background: currentColor; }
 .badge { display: inline-block; min-width: 1.3rem; padding: 0 .3rem; border-radius: 1rem; background: var(--point-edge);
   color: #fff; font: 700 .72rem/1.3rem system-ui, sans-serif; text-align: center; }
@@ -52,8 +56,12 @@ main { min-width: 0; padding-bottom: 3rem; }
 .layer > summary { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: .5rem .7rem; align-items: center;
   padding: .7rem 1.1rem; background: var(--panel); border-radius: .5rem; cursor: pointer; }
 .layer[open] > summary { border-bottom: 1px solid var(--border); border-radius: .5rem .5rem 0 0; }
+/* Flex summaries lose the native arrow in Chromium only, so every browser gets this one instead. */
+.layer > summary, .file > summary { list-style: none; }
+.layer > summary::-webkit-details-marker, .file > summary::-webkit-details-marker { display: none; }
+.layer > summary::before, .file > summary::before { content: "\25B8"; color: var(--muted); }
+.layer[open] > summary::before, .file[open] > summary::before { content: "\25BE"; }
 .layer > summary .dims { display: flex; flex-wrap: wrap; gap: .3rem; margin-left: auto; }
-.layer > summary .dims .pill { font-weight: 500; }
 .brief { padding: .7rem 1.1rem; }
 .look { list-style: none; padding: 0; } .look li { margin: .35rem 0; }
 .more > summary { cursor: pointer; color: var(--muted); font-size: .88rem; margin-top: .5rem; }

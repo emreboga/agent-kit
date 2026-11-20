@@ -31,7 +31,7 @@ Point each at the line where a reviewer can confirm or refute it. Ranking an ite
 
 ## Attention
 
-Attention is guidance about where a reviewer should concentrate, not a probability or a safety verdict.
+Attention is guidance about where a reviewer should concentrate, not a probability or a safety verdict. The report shows it as Focus.
 
 - High: evidence shows a sensitive contract, broad behavior change or unresolved consequential uncertainty.
 - Medium: a contained behavior change still needs caller and edge-case checks.
@@ -43,19 +43,41 @@ For binaries, submodules and symlinks, explain the manual review boundary withou
 
 ## Review dimensions
 
-Rate each layer on three dimensions with the same attention scale. Each rating says where to look, not how good the code is.
-Cite the line that prompted the rating. Add a question only when it asks something the layer's questions don't.
+Give each layer a verdict on three dimensions. A verdict says whether the layer meets the bar on that dimension.
+It is your finding from the evidence, not a guarantee. The human still reviews the layer.
+Cite the line that prompted the verdict. Add a question only when it asks something the layer's questions don't.
 Otherwise leave the question empty. The same question asked twice reads as two separate concerns.
 
-- Design and trade-offs: the approach the diff commits to, a real alternative and what the choice costs.
-  The snapshot has no PR description, so the author's reasons are unknown. Ask about them rather than guessing.
-- Readability and complexity: nesting, long functions, hidden control flow and state a reader must track.
-- Naming, style and docs: names, formatting and comments compared with this repository's own conventions.
-  Find an existing example at `diff_base_sha` before rating. Without one, use `not assessed`.
+Trade-offs: what the diff gains and what it gives up. Name the approach it commits to, a realistic alternative and the cost.
+Costs include coupling, performance, flexibility and migration work.
+The snapshot has no PR description, so the author's reasons are unknown. Ask about a cost the code doesn't explain rather than guessing.
 
-Use `not assessed` when the needed context is unavailable. Name what is missing in the reason. Never use it to skip reading the layer.
-A low rating has the same meaning as low layer attention: the human still reviews it.
-Do not give a dimension high attention just because the layer has it. Each rating needs its own reason.
+- `justified`: the cost is small or the code says why it's worth paying.
+- `questionable`: a cost a reviewer may weigh differently.
+- `costly`: a cost that's likely not worth it. Also a cost with real consequences the diff doesn't address.
+
+Readability: how easily a person and a coding agent can understand and safely change the code.
+For people, look at names, nesting, function length, hidden control flow and state a reader must track.
+For agents, look at whether a text search finds each definition and its callers without mixing them up.
+Check that behavior can be read in one place rather than through layers of indirection.
+Check that types and signatures state the contract and that the code follows the repository's existing pattern for the job.
+A function or file too large to read at once is harder for an agent to change safely.
+
+- `clear`: a reader follows it on the first pass.
+- `dense`: correct, but it takes effort, such as several values to track at once.
+- `tangled`: control flow, state or naming a reader is likely to get wrong.
+
+Docs: whether documentation matches the change. That covers code comments, doc comments and public docs.
+Public docs include API and proto comments, READMEs and changelogs.
+Comments should say why and what breaks, not repeat the code. Public contracts should say what callers can rely on.
+Compare with this repository's own doc conventions at `diff_base_sha`. Without an example to compare, use `not checked`.
+
+- `complete`: changed behavior and public contracts are documented where this repository documents them.
+- `gaps`: something this repository would document is not.
+- `stale`: a comment or doc now says something the code no longer does.
+
+Use `not checked` when the needed context is unavailable. Name what is missing in the reason. Never use it to skip reading the layer.
+Give each verdict its own reason. Don't mark a dimension down because the layer has high attention.
 
 Look for tests in the diff and pair them with the behavior they exercise.
 Suggest missing cases, such as failure paths, boundary values or compatibility checks, when the actual change warrants them.

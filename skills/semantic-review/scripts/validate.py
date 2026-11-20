@@ -8,14 +8,17 @@ from inventory import require
 LAYER_FIELDS = {"id", "title", "why", "attention", "attention_reason", "summary",
                 "affected_behavior", "risks", "uncertainties", "questions", "checks",
                 "hunk_ids", "evidence", "tests", "test_note", "depends_on", "dimensions"}
-# The renderer shows these labels in this order. A key added here also needs a schema entry.
-DIMENSIONS = {"design": "Design and trade-offs", "readability": "Readability and complexity",
-              "naming_style_docs": "Naming, style and docs"}
-DIMENSION_LEVELS = ("high", "medium", "low", "not assessed")
+# The renderer shows these labels in this order. A key added here also needs a schema entry and VERDICTS.
+DIMENSIONS = {"trade_offs": "Trade-offs", "readability": "Readability", "docs": "Docs"}
+# Each dimension's verdicts, from no concern to a concern. The renderer styles them by that position.
+VERDICTS = {"trade_offs": ("justified", "questionable", "costly"),
+            "readability": ("clear", "dense", "tangled"),
+            "docs": ("complete", "gaps", "stale")}
+NOT_CHECKED = "not checked"
 # The lists an attention point can name, in the order the renderer shows them.
 POINT_FIELDS = ("risks", "uncertainties", "questions", "checks")
 MAX_POINTS = 5
-PLAN_VERSION = 3
+PLAN_VERSION = 4
 PLAN_FIELDS = {"schema_version", "snapshot_id", "overview", "review_order", "manual_ack", "attention_points", "layers"}
 PERCENTAGE = r"\d+(?:\.\d+)?\s*(?:%|percent\b)"
 CONFIDENCE_PERCENTAGE = re.compile(
@@ -81,18 +84,18 @@ def attention_points(value, layers, hunks):
 
 def dimensions(value, layer, hunks):
     obj(value, set(DIMENSIONS))
-    for rating in value.values():
-        obj(rating, {"attention", "reason", "evidence", "question"})
-        require(rating["attention"] in DIMENSION_LEVELS, "Invalid dimension attention level.")
+    for key, rating in value.items():
+        obj(rating, {"verdict", "reason", "evidence", "question"})
+        require(rating["verdict"] in VERDICTS[key] + (NOT_CHECKED,), "Invalid dimension verdict.")
         prose(rating["reason"])
         # Optional, so a dimension doesn't have to repeat a question the layer already asks.
         require(isinstance(rating["question"], str), "Dimension question must be text.")
         if rating["question"]:
             prose(rating["question"])
         evidence_lines(rating["evidence"], layer, hunks)
-        # A rating without a cited line cannot be checked. "Not assessed" cites nothing because nothing was rated.
-        require(bool(rating["evidence"]) == (rating["attention"] != "not assessed"),
-                "Rated dimensions need evidence; not assessed dimensions must not cite any.")
+        # A verdict without a cited line cannot be checked. "Not checked" cites nothing because nothing was judged.
+        require(bool(rating["evidence"]) == (rating["verdict"] != NOT_CHECKED),
+                "Verdicts need evidence; not checked dimensions must not cite any.")
 
 
 def validate(plan, snapshot):

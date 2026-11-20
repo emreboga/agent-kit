@@ -89,7 +89,7 @@ Record one row per PR and agent pairing. Keep PR links and outputs in a private 
 | Unusual or unsupported files | Pending | Pending | Pending | Pending | Pending | Pending | Pending |
 
 Ask whether the reviewer mistook hunk coverage or low attention for proof of safety.
-Ask whether dimension ratings led to useful checks or were read as quality grades.
+Ask whether the dimension verdicts matched the reviewer's own judgment and led to useful checks.
 Ask which questions led to useful inspection and which led nowhere. Review speed alone is not success.
 Resolve misleading guidance and setup failures before widening the pilot.
 

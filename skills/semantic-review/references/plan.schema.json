@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:semantic-review:plan:3",
+  "$id": "urn:semantic-review:plan:4",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,7 +14,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 3,
+      "const": 4,
       "type": "integer"
     },
     "snapshot_id": {
@@ -225,19 +225,67 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "design",
+              "trade_offs",
               "readability",
-              "naming_style_docs"
+              "docs"
             ],
             "properties": {
-              "design": {
-                "$ref": "#/$defs/dimension"
+              "trade_offs": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/dimension"
+                  },
+                  {
+                    "properties": {
+                      "verdict": {
+                        "enum": [
+                          "justified",
+                          "questionable",
+                          "costly",
+                          "not checked"
+                        ]
+                      }
+                    }
+                  }
+                ]
               },
               "readability": {
-                "$ref": "#/$defs/dimension"
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/dimension"
+                  },
+                  {
+                    "properties": {
+                      "verdict": {
+                        "enum": [
+                          "clear",
+                          "dense",
+                          "tangled",
+                          "not checked"
+                        ]
+                      }
+                    }
+                  }
+                ]
               },
-              "naming_style_docs": {
-                "$ref": "#/$defs/dimension"
+              "docs": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/dimension"
+                  },
+                  {
+                    "properties": {
+                      "verdict": {
+                        "enum": [
+                          "complete",
+                          "gaps",
+                          "stale",
+                          "not checked"
+                        ]
+                      }
+                    }
+                  }
+                ]
               }
             }
           }
@@ -306,19 +354,14 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "attention",
+        "verdict",
         "reason",
         "evidence",
         "question"
       ],
       "properties": {
-        "attention": {
-          "enum": [
-            "high",
-            "medium",
-            "low",
-            "not assessed"
-          ]
+        "verdict": {
+          "type": "string"
         },
         "reason": {
           "type": "string",

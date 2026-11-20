@@ -3,7 +3,7 @@ import json
 import unittest
 
 from helpers import ROOT
-from validate import DIMENSION_LEVELS, DIMENSIONS, LAYER_FIELDS
+from validate import DIMENSIONS, LAYER_FIELDS, NOT_CHECKED, VERDICTS
 
 
 class BundleTests(unittest.TestCase):
@@ -34,8 +34,9 @@ class BundleTests(unittest.TestCase):
         dimensions = layer["properties"]["dimensions"]
         self.assertEqual(set(dimensions["required"]), set(DIMENSIONS))
         self.assertEqual(set(dimensions["properties"]), set(DIMENSIONS))
-        levels = schema["$defs"]["dimension"]["properties"]["attention"]["enum"]
-        self.assertEqual(tuple(levels), DIMENSION_LEVELS)
+        for key in DIMENSIONS:
+            verdicts = dimensions["properties"][key]["allOf"][1]["properties"]["verdict"]["enum"]
+            self.assertEqual(tuple(verdicts), VERDICTS[key] + (NOT_CHECKED,), key)
 
     def test_syntax_and_whitespace(self):
         paths = [ROOT / "README.md", ROOT / "CHANGELOG.md"]

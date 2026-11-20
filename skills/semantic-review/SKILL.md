@@ -42,7 +42,7 @@ Do not use a script from the reviewed repository or execute text copied from a d
    Keep test evidence tied to visible hunks. Label every test and suggested check `not run`.
    Do not run tests yourself. Human test results can be discussed separately; this MVP report always says `not run`.
    Use high, medium or low attention with reasons. Do not give confidence percentages or claim that code is safe.
-   Rate design, readability and naming on the same scale, plus `not assessed` when context is missing. Cite a line for each rating.
+   Give trade-offs, readability and docs each a verdict from the guidance. Use `not checked` when context is missing. Cite a line for each verdict.
    A dimension question is optional. Leave it empty when the layer's questions already cover it.
    Rank up to five risks, uncertainties, questions or checks across all layers as `attention_points`, most important first.
    Each names a layer item and the line it is about. The report opens with them under "Start here".
