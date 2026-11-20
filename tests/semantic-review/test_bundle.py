@@ -38,8 +38,8 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(tuple(levels), DIMENSION_LEVELS)
 
     def test_syntax_and_whitespace(self):
-        paths = [ROOT / "README.md", ROOT / "PILOT.md", ROOT / "CHANGELOG.md"]
-        for folder in (ROOT / "skills", ROOT / "tests"):
+        paths = [ROOT / "README.md", ROOT / "CHANGELOG.md"]
+        for folder in (ROOT / "skills", ROOT / "tests", ROOT / "docs"):
             paths.extend(p for p in folder.rglob("*") if p.suffix in (".py", ".md", ".json", ".css"))
         for path in paths:
             content = path.read_text()

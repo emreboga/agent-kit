@@ -1,4 +1,4 @@
-# Pilot and release gates
+# semantic-review pilot and release gates
 
 Status: unreleased. The source lives in the private `emreboga/agent-kit` repository. Human approval is required before a release tag or any shared copy.
 The code is ready for local implementation review. Automated results do not establish semantic usefulness or cross-agent behavior.
@@ -36,7 +36,7 @@ The bundled skill-creator validator could not run because PyYAML is unavailable.
 ## Repeatable local checks
 
 Run `python3 -B -m unittest discover -s tests -v` and `git diff --check` after every implementation change.
-Generate a hostile Unicode preview with `python3 -B tests/make_preview.py --hostile --unicode`.
+Generate a hostile Unicode preview with `python3 -B tests/semantic-review/make_preview.py --hostile --unicode`.
 Inspect it with browser developer tools. Check visible Unicode markers, the DOM, console, CSP and network requests without clicking the PR link.
 Use both mixed and hostile fixtures. Verify line excerpts, manual boundaries and narrow-screen navigation.
 Keep preview artifacts outside the checkout. They are synthetic and cannot support a real PR approval.

@@ -5,7 +5,8 @@ from pathlib import Path
 import sys
 
 
-ROOT = Path(__file__).resolve().parent.parent
+# tests/semantic-review/helpers.py, so the repository root is two folders up.
+ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "skills" / "semantic-review" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
@@ -13,7 +14,7 @@ from inventory import digest, inventory  # noqa: E402
 
 
 def fixture(name="mixed"):
-    base = ROOT / "tests" / "fixtures"
+    base = Path(__file__).resolve().parent / "fixtures"
     return ((base / (name + ".diff")).read_text(),
             json.loads((base / (name + ".files.json")).read_text()))
 
