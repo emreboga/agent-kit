@@ -15,7 +15,7 @@ DIMENSION_HINTS = {"trade_offs": "What the change gains and what it gives up",
                    "docs": "Whether code comments and public docs match the change"}
 # A verdict's position in VERDICTS sets its style and icon: no concern, a point to weigh, a concern.
 VERDICT_STYLES = (("good", "\u2713"), ("minor", "!"), ("major", "\u2715"))
-FIELD_TAGS = {"risks": "Risk", "uncertainties": "Open", "questions": "Ask", "checks": "Check, not run"}
+FIELD_TAGS = {"risks": "Risk", "uncertainties": "Uncertain", "questions": "Ask", "checks": "Check, not run"}
 # Sorts unranked items after every ranked one.
 UNRANKED = 99
 
